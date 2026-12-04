@@ -108,6 +108,7 @@ Future<void> main() async {
         Provider<SwipeRepository>.value(value: swipeRepo),
         Provider<MatchHistoryRepository>.value(value: matchHistoryRepo),
         Provider<UploadRepository>.value(value: uploadRepo),
+        Provider<ApiService>.value(value: apiService),
         Provider<UserProfileHiveService>.value(value: userProfileService),
         ChangeNotifierProvider<ThemeController>.value(value: themeController),
         ChangeNotifierProvider<MatchBadgeController>(

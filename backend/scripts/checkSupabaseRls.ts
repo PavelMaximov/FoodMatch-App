@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { connect } from './supabaseImportUtils';
 
-const privateCatalogTables = ['dish_tags','dish_sections','dish_components','dish_component_measurements','dish_instructions','ingredients'];
+const privateCatalogTables = ['pair_decisions','dish_tags','dish_sections','dish_components','dish_component_measurements','dish_instructions','ingredients'];
 const tables = ['profiles','dishes','user_saved_dishes','solo_swipe_sessions','couple_sessions','pair_filter_states','swipes','matches','couple_invitations','filter_presets','user_subscriptions','rewarded_feature_grants','shared_shopping_list_items', ...privateCatalogTables];
 async function main() {
   const db = await connect();

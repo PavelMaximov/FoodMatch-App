@@ -732,5 +732,18 @@
   "Run the app with SUPABASE_URL, SUPABASE_ANON_KEY and API_BASE_URL.": "Starte die App mit SUPABASE_URL, SUPABASE_ANON_KEY und API_BASE_URL.",
   "Share invitation": "Einladung teilen",
   "Join my FoodMatch session. Code: {code}": "Tritt meiner FoodMatch-Sitzung bei. Code: {code}",
-  "Unable to share. Copy the invitation code instead.": "Teilen ist gerade nicht möglich. Kopiere stattdessen den Einladungscode."
+  "Unable to share. Copy the invitation code instead.": "Teilen ist gerade nicht möglich. Kopiere stattdessen den Einladungscode.",
+  "Unable to load your shared choice. Please try again.": "Eure gemeinsame Auswahl konnte nicht geladen werden. Bitte versuche es erneut.",
+  "Continue choosing": "Weiter auswählen",
+  "Choose together": "Gemeinsam auswählen",
+  "Choose randomly": "Zufällig auswählen",
+  "End the shared round and choose randomly instead?": "Die gemeinsame Runde beenden und stattdessen zufällig auswählen?",
+  "Your shared choice": "Eure gemeinsame Auswahl",
+  "No shared likes this round. Try again or choose randomly.": "Keine gemeinsamen Likes in dieser Runde. Versucht es erneut oder wählt zufällig.",
+  "Your choices are saved. Waiting for your partner.": "Deine Auswahl ist gespeichert. Warte auf deinen Partner.",
+  "Open recipe": "Rezept öffnen",
+  "Choose another": "Anderes Gericht wählen",
+  "Try another round": "Neue Runde starten",
+  "This round is no longer available. Return to Likes.": "Diese Runde ist nicht mehr verfügbar. Kehre zu Likes zurück.",
+  "Keep swiping together to find matches first.": "Swipt weiter gemeinsam, um zuerst Matches zu finden."
 }

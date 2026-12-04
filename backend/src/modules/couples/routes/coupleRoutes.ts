@@ -1,5 +1,8 @@
+import { z } from 'zod';
+import { pairDecision } from '../services/pairDecisionService';
+import { AppError } from '../../../core/errors/AppError';
 import { Router } from 'express';
-import { authMiddleware } from '../../../core/middleware/authMiddleware';
+import { AuthRequest, authMiddleware } from '../../../core/middleware/authMiddleware';
 import { noStore } from '../../../core/middleware/noStore';
 import { asyncHandler } from '../../../core/utils/asyncHandler';
 import { coupleRateLimiter } from '../../../core/middleware/rateLimiters';
@@ -34,4 +37,17 @@ router.put('/filter-state/me', authMiddleware, noStore, coupleRateLimiter, valid
 router.post('/filter-state/confirm', authMiddleware, noStore, coupleRateLimiter, validateBody(pairScopeSchema), asyncHandler(coupleController.confirmFilterState.bind(coupleController)));
 router.post('/filter-state/reset', authMiddleware, coupleRateLimiter, validateBody(pairScopeSchema), asyncHandler(coupleController.resetFilterState.bind(coupleController)));
 
+const decisionAction = z.object({
+  sessionId: z.string().uuid(), action: z.enum(['start','random','vote']),
+  roundId: z.string().uuid().nullable(), revision: z.number().int().nonnegative(),
+  dishId: z.string().uuid().optional(), like: z.boolean().optional(),
+}).strict().refine(value => value.action !== 'vote' || (value.dishId !== undefined && value.like !== undefined));
+router.get('/decision', authMiddleware, noStore, asyncHandler(async (req, res) => {
+  const id = z.string().uuid().safeParse(req.query.sessionId);
+  if (!id.success) throw new AppError('A session ID is required.',400);
+  res.json(await pairDecision((req as AuthRequest).user!.id,{sessionId:id.data}));
+}));
+router.post('/decision', authMiddleware, noStore, coupleRateLimiter, validateBody(decisionAction), asyncHandler(async (req,res) => {
+  res.json(await pairDecision((req as AuthRequest).user!.id,req.body));
+}));
 export default router;
