@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:food_match/features/swipes/presentation/screens/swipes_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -44,6 +46,93 @@ Iterable<GoRoute> _routes(Iterable<RouteBase> routes) sync* {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test(
+    'recipe to Premium or shopping keeps one shell and unique page keys',
+    () {
+      final auth = _Auth();
+      final router = AppRouter(authProvider: auth).router;
+      addTearDown(router.dispose);
+      addTearDown(auth.dispose);
+      for (final tab in ['/recipes', '/swipes', '/profile']) {
+        final base = router.configuration.findMatch(Uri.parse(tab));
+        final recipe = base.push(
+          ImperativeRouteMatch(
+            pageKey: const ValueKey('recipe-push'),
+            matches: router.configuration.findMatch(
+              Uri.parse('/recipe-detail/dish'),
+            ),
+            completer: Completer<Object?>(),
+          ),
+        );
+        for (final destination in ['/profile/premium', '/shopping-list']) {
+          final result = recipe.push(
+            ImperativeRouteMatch(
+              pageKey: const ValueKey('destination-push'),
+              matches: router.configuration.findMatch(Uri.parse(destination)),
+              completer: Completer<Object?>(),
+            ),
+          );
+          final keys = result.matches.map((match) => match.pageKey).toList();
+          expect(
+            keys.toSet().length,
+            keys.length,
+            reason: '$tab -> recipe -> $destination',
+          );
+          expect(result.matches.whereType<ShellRouteMatch>(), hasLength(1));
+          expect(result.remove(result.matches.last).matches, recipe.matches);
+        }
+      }
+    },
+  );
+
+  testWidgets('invitation reuses Swipes setup with the supplied code', (
+    tester,
+  ) async {
+    final auth = _Auth();
+    final router = AppRouter(authProvider: auth).router;
+    addTearDown(router.dispose);
+    addTearDown(auth.dispose);
+    final routes = _routes(router.configuration.routes).toList();
+    final invitation = routes.firstWhere(
+      (route) => route.path == '/connect-couple',
+    );
+    final swipes = routes.firstWhere((route) => route.path == '/swipes');
+    late BuildContext context;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (value) {
+            context = value;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    GoRouterState state(String path, Uri uri) => GoRouterState(
+      router.configuration,
+      uri: uri,
+      matchedLocation: path,
+      fullPath: path,
+      pathParameters: const {},
+      pageKey: const ValueKey('invite'),
+    );
+    for (final code in ['ABC123', 'XY9876']) {
+      final destination = await invitation.redirect!(
+        context,
+        state('/connect-couple', Uri.parse('/connect-couple?code=$code')),
+      );
+      expect(destination, '/swipes?inviteCode=$code');
+      final screen = swipes.builder!(
+        context,
+        state('/swipes', Uri.parse(destination!)),
+      );
+      expect(screen, isA<SwipesScreen>());
+      expect((screen as SwipesScreen).initialInvitationCode, code);
+    }
+    expect(invitation.builder, isNull, reason: 'No standalone invitation form');
+  });
+
   for (final access in ['free', 'premium', 'pair', 'pair-without-session']) {
     testWidgets(
       '$access selects production Shopping List and history destinations',
