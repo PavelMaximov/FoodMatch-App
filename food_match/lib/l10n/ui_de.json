@@ -745,5 +745,11 @@
   "Choose another": "Anderes Gericht wählen",
   "Try another round": "Neue Runde starten",
   "This round is no longer available. Return to Likes.": "Diese Runde ist nicht mehr verfügbar. Kehre zu Likes zurück.",
-  "Keep swiping together to find matches first.": "Swipt weiter gemeinsam, um zuerst Matches zu finden."
+  "Keep swiping together to find matches first.": "Swipt weiter gemeinsam, um zuerst Matches zu finden.",
+  "Together": "Gemeinsam",
+  "Random": "Zufall",
+  "Random pick": "Zufallsauswahl",
+  "with {name}": "mit {name}",
+  "Dish {current} of {total}": "Gericht {current} von {total}",
+  "Choosing your dish…": "Euer Gericht wird ausgewählt…"
 }

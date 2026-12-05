@@ -745,5 +745,11 @@
   "Choose another": "Choose another",
   "Try another round": "Try another round",
   "This round is no longer available. Return to Likes.": "This round is no longer available. Return to Likes.",
-  "Keep swiping together to find matches first.": "Keep swiping together to find matches first."
+  "Keep swiping together to find matches first.": "Keep swiping together to find matches first.",
+  "Together": "Together",
+  "Random": "Random",
+  "Random pick": "Random pick",
+  "with {name}": "with {name}",
+  "Dish {current} of {total}": "Dish {current} of {total}",
+  "Choosing your dish…": "Choosing your dish…"
 }

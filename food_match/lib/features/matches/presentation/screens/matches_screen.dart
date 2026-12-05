@@ -107,6 +107,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
                   key: ValueKey(currentCouple.id),
                   sessionId: currentCouple.id,
                   hasMatches: matches.isNotEmpty,
+                  partnerName: partnerName,
                 ),
             ],
           ),

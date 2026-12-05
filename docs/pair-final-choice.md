@@ -18,3 +18,11 @@ Likes in the current pair has two pinned actions above the tab navigation. Solo 
 5. SQL pgTAP and Flutter widget tests require a running database / resolved Flutter dependencies and must be run locally; those were not executed in the patch environment.
 
 The service test uses a serialized in-memory DB adapter to cover protocol races, not a live PostgreSQL concurrency benchmark. Production locking follows the existing lockActivePair transaction boundary.
+
+## Modal UI and random reveal
+
+Both Likes actions use the same secondary button theme tokens. Modal surfaces, text, borders, metadata and primary/secondary actions follow the active light/dark theme. Modal cards omit tags, display time and servings in one row and use a thin progress indicator only during the shared round. English and German copy is included.
+
+Replace `food_match/assets/animations/random_pick.json` with your Lottie JSON (same filename; already registered in pubspec). The committed valid empty composition intentionally falls back to a themed spinner. Random requests run during a 1.1-second reveal, then show the shared result; slow requests keep the reveal visible until completion. Reduced-motion mode skips the minimum delay. Reroll uses the same reveal, without opening duplicate result routes. A malformed/unavailable animation falls back to the spinner.
+
+Check narrow layouts, German text scaling, both themes, Close/Back, slow/failed random requests and reroll while both members have the result open. No new database migration is required for this UI revision.
