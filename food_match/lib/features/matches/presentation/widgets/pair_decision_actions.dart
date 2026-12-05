@@ -168,7 +168,7 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
       await Future.wait<void>([
         _request('random'),
         Future<void>.delayed(
-          const Duration(
+          Duration(
             milliseconds: MediaQuery.of(context).disableAnimations ? 0 : 1100,
           ),
         ),
