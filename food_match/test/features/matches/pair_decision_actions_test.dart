@@ -1,3 +1,7 @@
+import 'package:food_match/data/models/dish.dart';
+import 'package:food_match/data/repositories/dish_repository.dart';
+import 'package:food_match/core/theme/app_theme.dart';
+import '../../helpers/premium_test_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -6,34 +10,53 @@ import 'package:food_match/features/matches/presentation/widgets/pair_decision_a
 
 class _Api extends ApiService {
   final requests = <Map<String, dynamic>>[];
+  Map<String, dynamic>? decision;
   @override
-  Future<dynamic> get(String endpoint) async => {'decision': null};
+  Future<dynamic> get(String endpoint) async => {'decision': decision};
   @override
   Future<dynamic> post(String endpoint, Map<String, dynamic> body) async {
     requests.add(body);
-    return {
-      'decision': {
-        'id': 'round',
-        'revision': 1,
-        'dishIds': ['dish'],
-        'myVotes': {'dish': true},
-        'status': body['action'] == 'random' ? 'selected' : 'voting',
-        'winnerId': body['action'] == 'random' ? 'dish' : null,
-      },
+    decision = {
+      'id': 'round',
+      'revision': 1,
+      'dishIds': ['dish'],
+      'myVotes': {'dish': true},
+      'status': body['action'] == 'random' ? 'selected' : 'voting',
+      'winnerId': body['action'] == 'random' ? 'dish' : null,
     };
+    return {'decision': decision};
   }
 }
 
+class _Dishes extends DishRepository {
+  _Dishes(ApiService api) : super(api);
+  @override
+  Future<Dish> getDishById(String id) async => Dish.fromJson({
+    'id': id,
+    'name': 'Test recipe',
+    'imageUrl': '',
+    'servings': '2',
+    'total_time_minutes': 30,
+  });
+}
+
 void main() {
+  setUpAll(loadPremiumTestFonts);
   testWidgets('random reveal precedes result and cannot be tapped twice', (
     tester,
   ) async {
     final api = _Api();
     await tester.pumpWidget(
-      Provider<ApiService>.value(
-        value: api,
-        child: const MaterialApp(
-          home: Scaffold(
+      MultiProvider(
+        providers: [
+          Provider<ApiService>.value(value: api),
+          Provider<DishRepository>(create: (_) => _Dishes(api)),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: ThemeMode.light,
+          home: const Scaffold(
             body: PairDecisionActions(
               sessionId: 'session',
               hasMatches: true,
@@ -54,6 +77,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Choosing your dish…'), findsNothing);
     expect(find.text('Your shared choice'), findsOneWidget);
+    expect(find.text('Test recipe'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
@@ -64,6 +88,9 @@ void main() {
       Widget app(bool matches) => Provider<ApiService>.value(
         value: api,
         child: MaterialApp(
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: ThemeMode.dark,
           home: Scaffold(
             body: PairDecisionActions(
               sessionId: 'session',
