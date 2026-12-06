@@ -263,7 +263,9 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
                         if (mounted && _error == null) await _openChoice();
                       },
                 child: _ActionLabel(
-                  icon: Icons.people_outline,
+                  icon: widget.isSolo
+                      ? Icons.check_circle_outline
+                      : Icons.people_outline,
                   text: context.tr(
                     _decision?['status'] == 'voting'
                         ? 'Continue choosing'
