@@ -70,8 +70,8 @@ void main() {
       await tester.pumpAndSettle();
       api.refreshGate = Completer<void>();
       await tester.pump(const Duration(seconds: 3));
-      for (final button in tester.widgetList<FilledButton>(
-        find.byType(FilledButton),
+      for (final button in tester.widgetList<OutlinedButton>(
+        find.byType(OutlinedButton),
       )) {
         expect(button.onPressed, isNotNull);
       }
@@ -149,15 +149,17 @@ void main() {
       await tester.pumpWidget(app(false));
       await tester.pumpAndSettle();
       expect(
-        tester.widget<FilledButton>(find.byType(FilledButton).first).onPressed,
+        tester
+            .widget<OutlinedButton>(find.byType(OutlinedButton).first)
+            .onPressed,
         isNull,
       );
       final buttons = tester
-          .widgetList<FilledButton>(find.byType(FilledButton))
+          .widgetList<OutlinedButton>(find.byType(OutlinedButton))
           .toList();
       expect(
-        buttons[0].style!.backgroundColor!.resolve({}),
-        buttons[1].style!.backgroundColor!.resolve({}),
+        buttons[0].style!.side!.resolve({}),
+        buttons[1].style!.side!.resolve({}),
       );
       await tester.pumpWidget(app(true));
       await tester.pumpAndSettle();

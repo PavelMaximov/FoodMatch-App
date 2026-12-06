@@ -218,7 +218,7 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
         Row(
           children: [
             Expanded(
-              child: FilledButton.tonal(
+              child: OutlinedButton(
                 style: _equalActionStyle(context),
                 onPressed: !_ready || _busy || !widget.hasMatches
                     ? null
@@ -227,8 +227,9 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
                           await _request('start');
                         if (mounted && _error == null) await _openChoice();
                       },
-                child: Text(
-                  context.tr(
+                child: _ActionLabel(
+                  icon: Icons.people_outline,
+                  text: context.tr(
                     _decision?['status'] == 'voting'
                         ? 'Continue choosing'
                         : 'Together',
@@ -238,7 +239,7 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: FilledButton.tonal(
+              child: OutlinedButton(
                 style: _equalActionStyle(context),
                 onPressed: !_ready || _busy || !widget.hasMatches
                     ? null
@@ -269,7 +270,10 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
                         await _pickRandom();
                         if (mounted && _error == null) await _openChoice();
                       },
-                child: Text(context.tr('Random')),
+                child: _ActionLabel(
+                  icon: Icons.shuffle,
+                  text: context.tr('Random'),
+                ),
               ),
             ),
           ],
@@ -534,12 +538,28 @@ class _DecisionDialogState extends State<_DecisionDialog> {
   }
 }
 
-ButtonStyle _equalActionStyle(BuildContext context) => FilledButton.styleFrom(
-  backgroundColor: context.fmColors.buttonSecondaryBackground,
-  foregroundColor: context.fmColors.buttonSecondaryText,
+ButtonStyle _equalActionStyle(BuildContext context) => OutlinedButton.styleFrom(
+  foregroundColor: context.fmColors.primary,
+  side: BorderSide(color: context.fmColors.primary, width: 1.5),
   minimumSize: const Size(0, 52),
+  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
   shape: const StadiumBorder(),
 );
+
+class _ActionLabel extends StatelessWidget {
+  const _ActionLabel({required this.icon, required this.text});
+  final IconData icon;
+  final String text;
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      Icon(icon, size: 20),
+      const SizedBox(width: 8),
+      Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis)),
+    ],
+  );
+}
 
 class _WideAction extends StatelessWidget {
   const _WideAction({
