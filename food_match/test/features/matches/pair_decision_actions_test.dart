@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:food_match/data/models/dish.dart';
 import 'package:food_match/data/repositories/dish_repository.dart';
 import 'package:food_match/core/theme/app_theme.dart';
@@ -11,8 +12,13 @@ import 'package:food_match/features/matches/presentation/widgets/pair_decision_a
 class _Api extends ApiService {
   final requests = <Map<String, dynamic>>[];
   Map<String, dynamic>? decision;
+  Completer<void>? refreshGate;
   @override
-  Future<dynamic> get(String endpoint) async => {'decision': decision};
+  Future<dynamic> get(String endpoint) async {
+    await refreshGate?.future;
+    return {'decision': decision};
+  }
+
   @override
   Future<dynamic> post(String endpoint, Map<String, dynamic> body) async {
     requests.add(body);
@@ -42,6 +48,46 @@ class _Dishes extends DishRepository {
 
 void main() {
   setUpAll(loadPremiumTestFonts);
+  testWidgets(
+    'background polling keeps actions enabled and queues a tap safely',
+    (tester) async {
+      final api = _Api();
+      await tester.pumpWidget(
+        Provider<ApiService>.value(
+          value: api,
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: const Scaffold(
+              body: PairDecisionActions(
+                sessionId: 'session',
+                hasMatches: true,
+                partnerName: 'Alex',
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      api.refreshGate = Completer<void>();
+      await tester.pump(const Duration(seconds: 3));
+      for (final button in tester.widgetList<FilledButton>(
+        find.byType(FilledButton),
+      )) {
+        expect(button.onPressed, isNotNull);
+      }
+      await tester.tap(find.text('Together'));
+      await tester.pump();
+      expect(api.requests, isEmpty);
+      api.refreshGate!.complete();
+      await tester.pumpAndSettle();
+      expect(api.requests, hasLength(1));
+      expect(
+        find.text('Your choices are saved. Waiting for your partner.'),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
   testWidgets('random reveal precedes result and cannot be tapped twice', (
     tester,
   ) async {
@@ -134,7 +180,7 @@ void main() {
       );
       await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
-      expect(find.text('Continue choosing'), findsOneWidget);
+      expect(find.text('Resume'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     },
   );

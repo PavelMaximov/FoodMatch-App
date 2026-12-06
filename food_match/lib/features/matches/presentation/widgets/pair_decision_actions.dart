@@ -33,6 +33,7 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
   Map<String, dynamic>? _decision;
   bool _busy = false, _ready = false, _dialogOpen = false;
   bool _randomTransition = false;
+  Future<void>? _refreshInFlight;
   String? _error, _shownWinner;
   final Map<String, Dish> _dishes = {};
 
@@ -58,10 +59,34 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
 
   Future<void> _request([String? action, String? dishId, bool? like]) async {
     if (_busy || !mounted) return;
+    if (action == null) {
+      if (_refreshInFlight != null) return;
+      final refresh = _performRequest();
+      _refreshInFlight = refresh;
+      try {
+        await refresh;
+      } finally {
+        _refreshInFlight = null;
+      }
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
     });
+    try {
+      await _refreshInFlight;
+      if (mounted) await _performRequest(action, dishId, like);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _performRequest([
+    String? action,
+    String? dishId,
+    bool? like,
+  ]) async {
     try {
       final api = context.read<ApiService>();
       final data = action == null
@@ -80,8 +105,10 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
             ? null
             : Map<String, dynamic>.from(data['decision'] as Map);
         _ready = true;
+        _error = null;
       });
-      if (_decision?['winnerId'] != null &&
+      if ((!_busy || action != null) &&
+          _decision?['winnerId'] != null &&
           _shownWinner != _decision!['id'] &&
           !_dialogOpen &&
           !_randomTransition &&
@@ -95,8 +122,6 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
             'Unable to load your shared choice. Please try again.',
           ),
         );
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
   }
 

@@ -51,6 +51,7 @@ class CoupleProvider extends ChangeNotifier {
   bool _joinInFlight = false;
   bool _leaveInFlight = false;
   bool _isRefreshingCurrentCouple = false;
+  Completer<void>? _currentCoupleRefresh;
   Object? _continuationCreation;
   bool _isRefreshingFilterState = false;
   Future<CoupleFilterState?>? _filterStateRefreshFuture;
@@ -221,6 +222,7 @@ class CoupleProvider extends ChangeNotifier {
       return;
     }
     if (_leaveInFlight || _continuationCreation != null) return;
+    if (isLoading && !_joinInFlight) return;
     if (_isRefreshingCurrentCouple) {
       AppLogger.info(
         '[RequestDedup] couple/me refresh skipped: already in flight',
@@ -242,7 +244,8 @@ class CoupleProvider extends ChangeNotifier {
     }
 
     _isRefreshingCurrentCouple = true;
-    isLoading = true;
+    final refreshCompletion = Completer<void>();
+    _currentCoupleRefresh = refreshCompletion;
     error = null;
     _safeNotify();
     try {
@@ -286,12 +289,19 @@ class CoupleProvider extends ChangeNotifier {
       }
     } finally {
       _isRefreshingCurrentCouple = false;
-      isLoading = _leaveInFlight;
+      refreshCompletion.complete();
+      if (identical(_currentCoupleRefresh, refreshCompletion)) {
+        _currentCoupleRefresh = null;
+      }
       _safeNotify();
     }
   }
 
   Future<void> createCouple() async {
+    final version = _sessionStateVersion;
+    final userId = _activeUserId;
+    await _currentCoupleRefresh?.future;
+    if (!_isCurrentSession(version, userId)) return;
     if (isLoading || hasCouple) return;
     isLoading = true;
     error = null;
@@ -321,6 +331,10 @@ class CoupleProvider extends ChangeNotifier {
     String inviteCode, {
     bool replaceEmptyCurrentSession = false,
   }) async {
+    final version = _sessionStateVersion;
+    final userId = _activeUserId;
+    await _currentCoupleRefresh?.future;
+    if (!_isCurrentSession(version, userId)) return;
     if (_joinInFlight || isLoading) return;
     if (hasCouple && !replaceEmptyCurrentSession) {
       error = activeSessionMessage;
@@ -426,6 +440,10 @@ class CoupleProvider extends ChangeNotifier {
   }
 
   Future<void> resetCouple() async {
+    final version = _sessionStateVersion;
+    final userId = _activeUserId;
+    await _currentCoupleRefresh?.future;
+    if (!_isCurrentSession(version, userId)) return;
     if (isLoading) return;
     isLoading = true;
     error = null;
