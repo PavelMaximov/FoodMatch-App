@@ -1,3 +1,4 @@
+import '../../domain/solo_decision.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/services.dart';
@@ -20,7 +21,10 @@ class PairDecisionActions extends StatefulWidget {
     required this.sessionId,
     required this.hasMatches,
     required this.partnerName,
+    this.soloDishes,
   });
+  final List<Dish>? soloDishes;
+  bool get isSolo => soloDishes != null;
   final String sessionId;
   final bool hasMatches;
   final String partnerName;
@@ -29,6 +33,7 @@ class PairDecisionActions extends StatefulWidget {
 }
 
 class _PairDecisionActionsState extends State<PairDecisionActions> {
+  final _soloDecision = SoloDecision();
   Timer? _timer;
   Map<String, dynamic>? _decision;
   bool _busy = false, _ready = false, _dialogOpen = false;
@@ -40,6 +45,10 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
   @override
   void initState() {
     super.initState();
+    if (widget.isSolo) {
+      _ready = true;
+      return;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
     _timer = Timer.periodic(const Duration(seconds: 3), (_) {
       if (mounted && TickerMode.of(context)) _refresh();
@@ -53,12 +62,31 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
   }
 
   Future<void> _refresh() async {
-    if (_busy || _randomTransition || !mounted) return;
+    if (widget.isSolo || _busy || _randomTransition || !mounted) return;
     await _request();
   }
 
   Future<void> _request([String? action, String? dishId, bool? like]) async {
     if (_busy || !mounted) return;
+    if (widget.isSolo) {
+      if (action == null) return;
+      setState(() {
+        final dishes = widget.soloDishes!;
+        for (final dish in dishes) {
+          _dishes[dish.id] = dish;
+        }
+        if (action == 'vote') {
+          _soloDecision.vote(dishId!, like!);
+        } else {
+          _soloDecision.start(
+            dishes.map((dish) => dish.id).toList(),
+            random: action == 'random',
+          );
+        }
+        _decision = _soloDecision.state;
+      });
+      return;
+    }
     if (action == null) {
       if (_refreshInFlight != null) return;
       final refresh = _performRequest();
@@ -143,6 +171,7 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
           // Refresh dialog content when its server state changes, without creating
           // another route or changing the normal swipe deck.
           return _DecisionDialog(
+            isSolo: widget.isSolo,
             partnerName: widget.partnerName,
             readState: () => _decision,
             dish: _dish,
@@ -212,7 +241,13 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (!widget.hasMatches)
-          Text(context.tr('Keep swiping together to find matches first.')),
+          Text(
+            context.tr(
+              widget.isSolo
+                  ? 'Like some dishes first to make your choice.'
+                  : 'Keep swiping together to find matches first.',
+            ),
+          ),
         if (_error != null)
           TextButton(onPressed: _busy ? null : _refresh, child: Text(_error!)),
         Row(
@@ -232,6 +267,8 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
                   text: context.tr(
                     _decision?['status'] == 'voting'
                         ? 'Continue choosing'
+                        : widget.isSolo
+                        ? 'Choose one'
                         : 'Together',
                   ),
                 ),
@@ -250,7 +287,9 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
                             builder: (c) => AlertDialog(
                               content: Text(
                                 context.tr(
-                                  'End the shared round and choose randomly instead?',
+                                  widget.isSolo
+                                      ? 'End this round and choose randomly instead?'
+                                      : 'End the shared round and choose randomly instead?',
                                 ),
                               ),
                               actions: [
@@ -288,6 +327,7 @@ class _DecisionDialog extends StatefulWidget {
   const _DecisionDialog({
     required this.readState,
     required this.partnerName,
+    required this.isSolo,
     required this.dish,
     required this.request,
     required this.refresh,
@@ -296,6 +336,7 @@ class _DecisionDialog extends StatefulWidget {
     required this.openRecipe,
   });
   final String partnerName;
+  final bool isSolo;
   final Map<String, dynamic>? Function() readState;
   final Future<Dish> Function(String) dish;
   final Future<void> Function(String, String?, bool?) request;
@@ -387,8 +428,12 @@ class _DecisionDialogState extends State<_DecisionDialog> {
                     child: Text(
                       context.tr(
                         winner != null
-                            ? 'Your shared choice'
-                            : 'Choose together',
+                            ? (widget.isSolo
+                                  ? 'Your choice'
+                                  : 'Your shared choice')
+                            : (widget.isSolo
+                                  ? 'Choose one'
+                                  : 'Choose together'),
                       ),
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(
@@ -404,10 +449,11 @@ class _DecisionDialogState extends State<_DecisionDialog> {
                   ),
                 ],
               ),
-              Text(
-                context.tr('with {name}', {'name': widget.partnerName}),
-                style: TextStyle(color: colors.textSecondary),
-              ),
+              if (!widget.isSolo)
+                Text(
+                  context.tr('with {name}', {'name': widget.partnerName}),
+                  style: TextStyle(color: colors.textSecondary),
+                ),
               const SizedBox(height: 18),
               if (id != null)
                 FutureBuilder<Dish>(
@@ -441,7 +487,11 @@ class _DecisionDialogState extends State<_DecisionDialog> {
                         },
                         child: DecisionDishPreview(
                           dish: context.displayDish(snapshot.data!),
-                          randomPick: winner != null && votes.isEmpty,
+                          randomPick:
+                              winner != null &&
+                              (widget.isSolo
+                                  ? state['randomPick'] == true
+                                  : votes.isEmpty),
                         ),
                       ),
                     );
@@ -471,7 +521,9 @@ class _DecisionDialogState extends State<_DecisionDialog> {
                   child: Text(
                     context.tr(
                       state['status'] == 'no_consensus'
-                          ? 'No shared likes this round. Try again or choose randomly.'
+                          ? (widget.isSolo
+                                ? 'No dish chosen. Try again or choose randomly.'
+                                : 'No shared likes this round. Try again or choose randomly.')
                           : 'Your choices are saved. Waiting for your partner.',
                     ),
                   ),

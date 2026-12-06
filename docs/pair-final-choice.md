@@ -26,3 +26,9 @@ Both Likes actions use the same secondary button theme tokens. Modal surfaces, t
 Replace `food_match/assets/animations/random_pick.json` with your Lottie JSON (same filename; already registered in pubspec). The committed valid empty composition intentionally falls back to a themed spinner. Random requests run during a 1.1-second reveal, then show the shared result; slow requests keep the reveal visible until completion. Reduced-motion mode skips the minimum delay. Reroll uses the same reveal, without opening duplicate result routes. A malformed/unavailable animation falls back to the spinner.
 
 Check narrow layouts, German text scaling, both themes, Close/Back, slow/failed random requests and reroll while both members have the result open. No new database migration is required for this UI revision.
+
+## Solo final choice
+
+Solo Likes reuses the same actions, modal, progress and random reveal, with no partner subtitle. Choose one snapshots the current Likes and stops immediately at the first like; dislikes skip only within that round. All rejected offers retry/random; one dish selects directly; random reroll excludes the last winner when alternatives exist. EN/DE copy included. Original Likes/deck are untouched.
+
+Solo final choice is local/ephemeral: leaving the tab preserves it while mounted; a new account/session or app restart starts fresh. No backend endpoint or migration is needed. Verify zero/one/many Likes, first-like completion, all-rejected retry, random/reroll, language/theme changes and switching between solo/pair sessions. Run `flutter test test/features/matches/solo_decision_test.dart test/features/matches/pair_decision_actions_test.dart`.

@@ -751,5 +751,10 @@
   "Random pick": "Random pick",
   "with {name}": "with {name}",
   "Dish {current} of {total}": "Dish {current} of {total}",
-  "Choosing your dish…": "Choosing your dish…"
+  "Choosing your dish…": "Choosing your dish…",
+  "Choose one": "Choose one",
+  "Your choice": "Your choice",
+  "Like some dishes first to make your choice.": "Like some dishes first to make your choice.",
+  "End this round and choose randomly instead?": "End this round and choose randomly instead?",
+  "No dish chosen. Try again or choose randomly.": "No dish chosen. Try again or choose randomly."
 }

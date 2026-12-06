@@ -49,6 +49,52 @@ class _Dishes extends DishRepository {
 void main() {
   setUpAll(loadPremiumTestFonts);
   testWidgets(
+    'solo chooses first liked dish using existing modal without API',
+    (tester) async {
+      final dishes = [
+        Dish.fromJson({
+          'id': 'a',
+          'name': 'First dish',
+          'imageUrl': '',
+          'servings': '2',
+        }),
+        Dish.fromJson({
+          'id': 'b',
+          'name': 'Second dish',
+          'imageUrl': '',
+          'servings': '2',
+        }),
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: PairDecisionActions(
+              sessionId: 'solo',
+              hasMatches: true,
+              partnerName: '',
+              soloDishes: dishes,
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Choose one'));
+      await tester.pumpAndSettle();
+      expect(find.text('First dish'), findsOneWidget);
+      expect(find.text('with Alex'), findsNothing);
+      await tester.tap(find.text('Dislike'));
+      await tester.pumpAndSettle();
+      expect(find.text('Second dish'), findsOneWidget);
+      await tester.tap(find.text('Like'));
+      await tester.pumpAndSettle();
+      expect(find.text('Your choice'), findsOneWidget);
+      expect(find.text('Open recipe'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(dishes, hasLength(2));
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets(
     'background polling keeps actions enabled and queues a tap safely',
     (tester) async {
       final api = _Api();
