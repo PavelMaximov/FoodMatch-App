@@ -12,11 +12,19 @@ import 'package:food_match/features/matches/presentation/widgets/pair_decision_a
 class _Api extends ApiService {
   final requests = <Map<String, dynamic>>[];
   Map<String, dynamic>? decision;
+  bool premium = true;
   Completer<void>? refreshGate;
   @override
   Future<dynamic> get(String endpoint) async {
     await refreshGate?.future;
-    return {'decision': decision};
+    return {
+      'decision': decision,
+      'access': {
+        'allowed': premium,
+        'premium': premium,
+        'rewardedRemaining': 2,
+      },
+    };
   }
 
   @override
@@ -30,7 +38,14 @@ class _Api extends ApiService {
       'status': body['action'] == 'random' ? 'selected' : 'voting',
       'winnerId': body['action'] == 'random' ? 'dish' : null,
     };
-    return {'decision': decision};
+    return {
+      'decision': decision,
+      'access': {
+        'allowed': premium,
+        'premium': premium,
+        'rewardedRemaining': 2,
+      },
+    };
   }
 }
 
@@ -48,6 +63,36 @@ class _Dishes extends DishRepository {
 
 void main() {
   setUpAll(loadPremiumTestFonts);
+  testWidgets('free pair sees upgrade choices while random stays free', (
+    tester,
+  ) async {
+    final api = _Api()..premium = false;
+    await tester.pumpWidget(
+      Provider<ApiService>.value(
+        value: api,
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const Scaffold(
+            body: PairDecisionActions(
+              sessionId: 'session',
+              hasMatches: true,
+              partnerName: 'Alex',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Final Swipe'));
+    await tester.pumpAndSettle();
+    expect(find.text('Start Premium'), findsOneWidget);
+    expect(find.text('Watch an ad to try'), findsOneWidget);
+    expect(api.requests, isEmpty);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pick for us'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
   testWidgets(
     'solo chooses first liked dish using existing modal without API',
     (tester) async {
@@ -121,7 +166,7 @@ void main() {
       )) {
         expect(button.onPressed, isNotNull);
       }
-      await tester.tap(find.text('Together'));
+      await tester.tap(find.text('Final Swipe'));
       await tester.pump();
       expect(api.requests, isEmpty);
       api.refreshGate!.complete();
@@ -159,7 +204,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Random'));
+    await tester.tap(find.text('Pick for us'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Choosing your dish…'), findsOneWidget);
@@ -209,7 +254,7 @@ void main() {
       );
       await tester.pumpWidget(app(true));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Together'));
+      await tester.tap(find.text('Final Swipe'));
       await tester.pumpAndSettle();
       expect(api.requests.single['sessionId'], 'session');
       expect(api.requests.single['action'], 'start');

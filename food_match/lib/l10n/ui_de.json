@@ -756,5 +756,14 @@
   "Your choice": "Deine Auswahl",
   "Like some dishes first to make your choice.": "Like zuerst ein paar Gerichte, um deine Auswahl zu treffen.",
   "End this round and choose randomly instead?": "Diese Runde beenden und stattdessen zufällig auswählen?",
-  "No dish chosen. Try again or choose randomly.": "Kein Gericht gewählt. Versuche es erneut oder wähle zufällig."
+  "No dish chosen. Try again or choose randomly.": "Kein Gericht gewählt. Versuche es erneut oder wähle zufällig.",
+  "Final Swipe": "Final Swipe",
+  "Pick for us": "Für uns wählen",
+  "Swipe through your shared likes and decide together. Premium from either partner unlocks Final Swipe for both.": "Swipt durch eure gemeinsamen Likes und entscheidet zusammen. Premium bei einem Partner schaltet Final Swipe für euch beide frei.",
+  "{count} ad rounds left this week": "Diese Woche noch {count} Runden durch Werbung",
+  "Rewarded ads are not available yet. Pick for us is always free.": "Werbung zur Freischaltung ist noch nicht verfügbar. „Für uns wählen“ bleibt kostenlos.",
+  "Start Premium": "Premium starten",
+  "Watch an ad to try": "Mit Werbung testen",
+  "The ad could not be completed. No attempt was used.": "Die Werbung konnte nicht abgeschlossen werden. Es wurde kein Versuch verbraucht.",
+  "Unable to confirm access. Refresh and try again.": "Der Zugriff konnte nicht bestätigt werden. Aktualisiere und versuche es erneut."
 }

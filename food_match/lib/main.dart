@@ -1,3 +1,4 @@
+import 'features/ads/rewarded_ad_service.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/locale_controller.dart';
@@ -109,6 +110,9 @@ Future<void> main() async {
         Provider<MatchHistoryRepository>.value(value: matchHistoryRepo),
         Provider<UploadRepository>.value(value: uploadRepo),
         Provider<ApiService>.value(value: apiService),
+        Provider<RewardedAdService>(
+          create: (_) => createRewardedAdService(apiService),
+        ),
         Provider<UserProfileHiveService>.value(value: userProfileService),
         ChangeNotifierProvider<ThemeController>.value(value: themeController),
         ChangeNotifierProvider<MatchBadgeController>(

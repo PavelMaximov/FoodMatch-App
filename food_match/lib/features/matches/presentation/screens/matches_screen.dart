@@ -102,6 +102,11 @@ class _MatchesScreenState extends State<MatchesScreen> {
                   isSoloMode,
                 ),
               ),
+              if (currentUserId != null)
+                FinalSwipeResume(
+                  key: ValueKey('resume:$currentUserId'),
+                  excludeSession: isSoloMode ? null : currentCouple?.id,
+                ),
               if (isSoloMode)
                 PairDecisionActions(
                   key: ValueKey(

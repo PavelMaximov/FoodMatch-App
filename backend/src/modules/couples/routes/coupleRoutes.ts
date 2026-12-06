@@ -1,5 +1,6 @@
+import { createFinalSwipeChallenge, verifyFinalSwipeReward, testCompletionProof } from '../../entitlements/services/finalSwipeRewardService';
 import { z } from 'zod';
-import { pairDecision } from '../services/pairDecisionService';
+import { pairDecision, resumeFinalSwipe } from '../services/pairDecisionService';
 import { AppError } from '../../../core/errors/AppError';
 import { Router } from 'express';
 import { AuthRequest, authMiddleware } from '../../../core/middleware/authMiddleware';
@@ -45,9 +46,16 @@ const decisionAction = z.object({
 router.get('/decision', authMiddleware, noStore, asyncHandler(async (req, res) => {
   const id = z.string().uuid().safeParse(req.query.sessionId);
   if (!id.success) throw new AppError('A session ID is required.',400);
-  res.json(await pairDecision((req as AuthRequest).user!.id,{sessionId:id.data}));
+  const round = z.string().uuid().optional().safeParse(req.query.roundId);
+  if (!round.success) throw new AppError('Invalid round ID.',400);
+  res.json(await pairDecision((req as AuthRequest).user!.id,{sessionId:id.data,roundId:round.data}));
 }));
 router.post('/decision', authMiddleware, noStore, coupleRateLimiter, validateBody(decisionAction), asyncHandler(async (req,res) => {
   res.json(await pairDecision((req as AuthRequest).user!.id,req.body));
 }));
+router.get('/decision/resume', authMiddleware, noStore, asyncHandler(async(req,res)=>{res.json(await resumeFinalSwipe((req as AuthRequest).user!.id));}));
+const rewardScope = z.object({sessionId:z.string().uuid()}).strict();
+router.post('/decision/reward/challenge', authMiddleware, noStore, coupleRateLimiter, validateBody(rewardScope), asyncHandler(async(req,res)=>{res.json(await createFinalSwipeChallenge((req as AuthRequest).user!.id,req.body.sessionId));}));
+router.post('/decision/reward/verify', authMiddleware, noStore, coupleRateLimiter, validateBody(rewardScope.extend({challengeId:z.string().uuid(),proof:z.string().min(1).max(2048)})), asyncHandler(async(req,res)=>{res.json(await verifyFinalSwipeReward((req as AuthRequest).user!.id,req.body.sessionId,req.body.challengeId,req.body.proof));}));
+router.post('/decision/reward/test-completion', authMiddleware, noStore, coupleRateLimiter, validateBody(z.object({challengeId:z.string().uuid()}).strict()), asyncHandler(async(req,res)=>{res.json(await testCompletionProof((req as AuthRequest).user!.id,req.body.challengeId));}));
 export default router;
