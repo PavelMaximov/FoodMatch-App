@@ -200,12 +200,23 @@ void main() {
     expect(fakeRepo.didLeave, isTrue);
   });
 
+  test('background session refresh does not mark user actions as loading', () async {
+    final response = Completer<Couple?>();
+    fakeRepo.coupleResponse = response.future;
+    final refresh = provider.loadCouple(force: true);
+    expect(provider.isLoading, isFalse);
+    response.complete(couple);
+    await refresh;
+    expect(provider.isLoading, isFalse);
+    expect(provider.currentCouple?.id, couple.id);
+  });
+
   test('leave during background refresh does not restore the old session', () async {
     provider.currentCouple = couple;
     final response = Completer<Couple?>();
     fakeRepo.coupleResponse = response.future;
     final refresh = provider.loadCouple(force: true);
-    expect(provider.isLoading, isTrue);
+    expect(provider.isLoading, isFalse);
 
     await provider.leaveCouple();
     expect(fakeRepo.didLeave, isTrue);

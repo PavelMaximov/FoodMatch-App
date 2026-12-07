@@ -1,3 +1,4 @@
+import '../widgets/pair_decision_actions.dart';
 import 'package:food_match/l10n/app_localizations.dart';
 import '../../../../shared/logic/favorite_actions.dart';
 import 'package:flutter/material.dart';
@@ -101,6 +102,25 @@ class _MatchesScreenState extends State<MatchesScreen> {
                   isSoloMode,
                 ),
               ),
+              if (isSoloMode)
+                PairDecisionActions(
+                  key: ValueKey(
+                    'solo:$currentUserId:${matches.isEmpty ? 'empty' : matches.first.sessionId}',
+                  ),
+                  sessionId: matches.isEmpty
+                      ? ''
+                      : matches.first.sessionId ?? '',
+                  hasMatches: matches.isNotEmpty,
+                  partnerName: '',
+                  soloDishes: matches.map((match) => match.dish).toList(),
+                ),
+              if (!isSoloMode && currentCouple != null)
+                PairDecisionActions(
+                  key: ValueKey(currentCouple.id),
+                  sessionId: currentCouple.id,
+                  hasMatches: matches.isNotEmpty,
+                  partnerName: partnerName,
+                ),
             ],
           ),
         ),
