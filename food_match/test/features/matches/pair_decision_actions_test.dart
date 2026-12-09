@@ -88,7 +88,7 @@ void main() {
     expect(find.text('Start Premium'), findsOneWidget);
     expect(find.text('Watch an ad to try'), findsOneWidget);
     expect(api.requests, isEmpty);
-    await tester.tap(find.text('Close'));
+    await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     expect(find.text('Pick for us'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());

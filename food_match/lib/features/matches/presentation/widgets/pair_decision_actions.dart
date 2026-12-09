@@ -237,102 +237,234 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
     return await showDialog<bool>(
           context: context,
           builder: (dialogContext) => StatefulBuilder(
-            builder: (dialogContext, update) => AlertDialog(
-              backgroundColor: context.fmColors.modalBackground,
-              title: Text(context.tr('Final Swipe')),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    context.tr(
-                      'Swipe through your shared likes and decide together. Premium from either partner unlocks Final Swipe for both.',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    context.tr('{count} ad rounds left this week', {
-                      'count': _access.remaining,
-                    }),
-                  ),
-                  if (!_access.adsAvailable)
-                    Text(
-                      context.tr(
-                        'Rewarded ads are not available yet. Pick for us is always free.',
-                      ),
-                    ),
-                  if (watching) ...[
-                    const SizedBox(height: 12),
-                    const CircularProgressIndicator(),
-                  ],
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: watching
-                      ? null
-                      : () => Navigator.pop(dialogContext, false),
-                  child: Text(context.tr('Close')),
+            builder: (dialogContext, update) {
+              final colors = dialogContext.fmColors;
+              final textTheme = Theme.of(dialogContext).textTheme;
+              return Dialog(
+                backgroundColor: colors.modalBackground,
+                insetPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 24,
                 ),
-                FilledButton(
-                  onPressed: watching
-                      ? null
-                      : () {
-                          Navigator.pop(dialogContext, false);
-                          context.push('/profile/premium');
-                        },
-                  child: Text(context.tr('Start Premium')),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(28),
+                  side: BorderSide(color: colors.border),
                 ),
-                if (_access.remaining > 0)
-                  TextButton(
-                    onPressed: watching || !_access.adsAvailable
-                        ? null
-                        : () async {
-                            final ad = context.read<RewardedAdService>();
-                            if (!ad.available) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    context.tr(
-                                      'Rewarded ads are not available yet. Pick for us is always free.',
-                                    ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Container(
+                              width: 52,
+                              height: 52,
+                              decoration: BoxDecoration(
+                                color: colors.primarySoft,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.workspace_premium_outlined,
+                                color: colors.primary,
+                                size: 28,
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: context.tr('Close'),
+                              onPressed: watching
+                                  ? null
+                                  : () => Navigator.pop(dialogContext, false),
+                              icon: Icon(Icons.close, color: colors.textMuted),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          context.tr('Final Swipe'),
+                          style: textTheme.headlineMedium?.copyWith(
+                            color: colors.textPrimary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          context.tr(
+                            'Swipe through your shared likes and decide together.',
+                          ),
+                          style: textTheme.bodyLarge?.copyWith(
+                            color: colors.textSecondary,
+                            height: 1.5,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: colors.cardElevated,
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.people_outline,
+                                color: colors.primary,
+                                size: 24,
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Text(
+                                  context.tr(
+                                    'Premium from either partner unlocks it for both.',
+                                  ),
+                                  style: textTheme.bodyLarge?.copyWith(
+                                    color: colors.textSecondary,
                                   ),
                                 ),
-                              );
-                              return;
-                            }
-                            update(() => watching = true);
-                            try {
-                              final result = await RewardedUnlockService(
-                                context.read<ApiService>(),
-                                ad,
-                              ).unlock(widget.sessionId);
-                              if (!mounted ||
-                                  !dialogContext.mounted ||
-                                  result == null)
-                                return;
-                              _access = FinalSwipeAccess.fromJson(result);
-                              if (dialogContext.mounted)
-                                Navigator.pop(dialogContext, _access.allowed);
-                            } catch (_) {
-                              if (mounted)
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      context.tr(
-                                        'Unable to confirm access. Refresh and try again.',
-                                      ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        FilledButton(
+                          onPressed: watching
+                              ? null
+                              : () {
+                                  Navigator.pop(dialogContext, false);
+                                  context.push('/profile/premium');
+                                },
+                          style: FilledButton.styleFrom(
+                            backgroundColor: colors.buttonPrimaryBackground,
+                            foregroundColor: colors.buttonPrimaryText,
+                            minimumSize: const Size.fromHeight(56),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
+                            shape: const StadiumBorder(),
+                            textStyle: textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          child: Text(
+                            context.tr('Start Premium'),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                        if (_access.remaining > 0) ...[
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            onPressed: watching || !_access.adsAvailable
+                                ? null
+                                : () async {
+                                    final ad = context
+                                        .read<RewardedAdService>();
+                                    if (!ad.available) {
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            context.tr(
+                                              'Rewarded ads are not available yet. Pick for us is always free.',
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                      return;
+                                    }
+                                    update(() => watching = true);
+                                    try {
+                                      final result =
+                                          await RewardedUnlockService(
+                                            context.read<ApiService>(),
+                                            ad,
+                                          ).unlock(widget.sessionId);
+                                      if (!mounted ||
+                                          !dialogContext.mounted ||
+                                          result == null)
+                                        return;
+                                      _access = FinalSwipeAccess.fromJson(
+                                        result,
+                                      );
+                                      if (dialogContext.mounted)
+                                        Navigator.pop(
+                                          dialogContext,
+                                          _access.allowed,
+                                        );
+                                    } catch (_) {
+                                      if (mounted)
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              context.tr(
+                                                'Unable to confirm access. Refresh and try again.',
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                    } finally {
+                                      if (dialogContext.mounted)
+                                        update(() => watching = false);
+                                    }
+                                  },
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: colors.primary,
+                              disabledForegroundColor: colors.textMuted,
+                              side: BorderSide(
+                                color: watching || !_access.adsAvailable
+                                    ? colors.border
+                                    : colors.primary,
+                              ),
+                              minimumSize: const Size.fromHeight(52),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 14,
+                              ),
+                              shape: const StadiumBorder(),
+                              textStyle: textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            icon: watching
+                                ? SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: colors.textMuted,
                                     ),
-                                  ),
-                                );
-                            } finally {
-                              if (dialogContext.mounted)
-                                update(() => watching = false);
-                            }
-                          },
-                    child: Text(context.tr('Watch an ad to try')),
+                                  )
+                                : const Icon(Icons.play_circle_outline),
+                            label: Text(
+                              context.tr('Watch an ad to try'),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 12),
+                        Text(
+                          context.tr('{count} ad rounds left this week', {
+                            'count': _access.remaining,
+                          }),
+                          textAlign: TextAlign.center,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-              ],
-            ),
+                ),
+              );
+            },
           ),
         ) ??
         false;
