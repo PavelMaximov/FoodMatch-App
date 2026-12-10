@@ -51,6 +51,11 @@ export class EntitlementService {
     const members = await Promise.all(session.memberIds.map((id) => this.resolveEffectiveEntitlements(id, now)));
     return members.some((value) => value.features.sharedShoppingList);
   }
+  async resolvePairFeature(memberIds: string[], feature: 'final_swipe' | 'shared_shopping_list', now = new Date()): Promise<boolean> {
+    if (memberIds.length !== 2) return false;
+    const members = await Promise.all(memberIds.map(id => this.resolveEffectiveEntitlements(id, now)));
+    return members.some(value => feature === 'final_swipe' ? value.isPremium : value.features.sharedShoppingList);
+  }
   async canPairUseFeature(session:Pick<CoupleSessionRecord,'memberIds'>,feature:PremiumFeature){if(feature!=='shared_shopping_list')return false;const members=await Promise.all(session.memberIds.map(id=>this.getEffectiveEntitlements(id)));return members.some(x=>x.features.sharedShoppingList);}
 }
 

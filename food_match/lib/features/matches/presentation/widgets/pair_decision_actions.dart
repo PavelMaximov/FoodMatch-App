@@ -1,3 +1,5 @@
+import '../../../ads/rewarded_ad_service.dart';
+import '../../../premium/domain/final_swipe_access.dart';
 import '../../domain/solo_decision.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -22,7 +24,11 @@ class PairDecisionActions extends StatefulWidget {
     required this.hasMatches,
     required this.partnerName,
     this.soloDishes,
+    this.resumeOnly = false,
+    this.initialRoundId,
   });
+  final String? initialRoundId;
+  final bool resumeOnly;
   final List<Dish>? soloDishes;
   bool get isSolo => soloDishes != null;
   final String sessionId;
@@ -34,10 +40,12 @@ class PairDecisionActions extends StatefulWidget {
 
 class _PairDecisionActionsState extends State<PairDecisionActions> {
   final _soloDecision = SoloDecision();
+  FinalSwipeAccess _access = const FinalSwipeAccess();
   Timer? _timer;
   Map<String, dynamic>? _decision;
   bool _busy = false, _ready = false, _dialogOpen = false;
   bool _randomTransition = false;
+  bool _displayingRandom = false;
   Future<void>? _refreshInFlight;
   String? _error, _shownWinner;
   final Map<String, Dish> _dishes = {};
@@ -62,7 +70,12 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
   }
 
   Future<void> _refresh() async {
-    if (widget.isSolo || _busy || _randomTransition || !mounted) return;
+    if (widget.isSolo ||
+        _busy ||
+        _randomTransition ||
+        _displayingRandom ||
+        !mounted)
+      return;
     await _request();
   }
 
@@ -118,7 +131,9 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
     try {
       final api = context.read<ApiService>();
       final data = action == null
-          ? await api.get('/api/couples/decision?sessionId=${widget.sessionId}')
+          ? await api.get(
+              '/api/couples/decision?sessionId=${widget.sessionId}${widget.initialRoundId == null ? '' : '&roundId=${widget.initialRoundId}'}',
+            )
           : await api.post('/api/couples/decision', {
               'sessionId': widget.sessionId,
               'action': action,
@@ -132,6 +147,8 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
         _decision = (data as Map)['decision'] == null
             ? null
             : Map<String, dynamic>.from(data['decision'] as Map);
+        if (action == 'random') _displayingRandom = true;
+        _access = FinalSwipeAccess.fromJson(data['access']);
         _ready = true;
         _error = null;
       });
@@ -176,6 +193,7 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
             readState: () => _decision,
             dish: _dish,
             request: (action, id, like) async {
+              if (action == 'start' && !await _ensureFinalSwipe()) return;
               if (action == 'random') {
                 await _pickRandom();
               } else {
@@ -201,8 +219,255 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
       _shownWinner = _decision?['winnerId'] == null
           ? _shownWinner
           : _decision?['id'] as String?;
-      setState(() => _dialogOpen = false);
+      setState(() {
+        _dialogOpen = false;
+        _displayingRandom = false;
+      });
+      unawaited(_refresh());
     }
+  }
+
+  Future<bool> _ensureFinalSwipe() async {
+    if (widget.isSolo || _decision?['status'] == 'voting') return true;
+    await _refreshInFlight;
+    await _refresh();
+    if (!mounted) return false;
+    if (_access.allowed) return true;
+    bool watching = false;
+    return await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => StatefulBuilder(
+            builder: (dialogContext, update) {
+              final colors = dialogContext.fmColors;
+              final textTheme = Theme.of(dialogContext).textTheme;
+              return Dialog(
+                backgroundColor: colors.modalBackground,
+                insetPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 24,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(28),
+                  side: BorderSide(color: colors.border),
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Container(
+                              width: 52,
+                              height: 52,
+                              decoration: BoxDecoration(
+                                color: colors.primarySoft,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.workspace_premium_outlined,
+                                color: colors.primary,
+                                size: 28,
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: context.tr('Close'),
+                              onPressed: watching
+                                  ? null
+                                  : () => Navigator.pop(dialogContext, false),
+                              icon: Icon(Icons.close, color: colors.textMuted),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          context.tr('Final Swipe'),
+                          style: textTheme.headlineMedium?.copyWith(
+                            color: colors.textPrimary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          context.tr(
+                            'Swipe through your shared likes and decide together.',
+                          ),
+                          style: textTheme.bodyLarge?.copyWith(
+                            color: colors.textSecondary,
+                            height: 1.5,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: colors.cardElevated,
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.people_outline,
+                                color: colors.primary,
+                                size: 24,
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Text(
+                                  context.tr(
+                                    'Premium from either partner unlocks it for both.',
+                                  ),
+                                  style: textTheme.bodyLarge?.copyWith(
+                                    color: colors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        FilledButton(
+                          onPressed: watching
+                              ? null
+                              : () {
+                                  Navigator.pop(dialogContext, false);
+                                  context.push('/profile/premium');
+                                },
+                          style: FilledButton.styleFrom(
+                            backgroundColor: colors.buttonPrimaryBackground,
+                            foregroundColor: colors.buttonPrimaryText,
+                            minimumSize: const Size.fromHeight(56),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
+                            shape: const StadiumBorder(),
+                            textStyle: textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          child: Text(
+                            context.tr('Start Premium'),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                        if (_access.remaining > 0) ...[
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            onPressed: watching || !_access.adsAvailable
+                                ? null
+                                : () async {
+                                    final ad = context
+                                        .read<RewardedAdService>();
+                                    if (!ad.available) {
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            context.tr(
+                                              'Rewarded ads are not available yet. Pick for us is always free.',
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                      return;
+                                    }
+                                    update(() => watching = true);
+                                    try {
+                                      final result =
+                                          await RewardedUnlockService(
+                                            context.read<ApiService>(),
+                                            ad,
+                                          ).unlock(widget.sessionId);
+                                      if (!mounted ||
+                                          !dialogContext.mounted ||
+                                          result == null)
+                                        return;
+                                      _access = FinalSwipeAccess.fromJson(
+                                        result,
+                                      );
+                                      if (dialogContext.mounted)
+                                        Navigator.pop(
+                                          dialogContext,
+                                          _access.allowed,
+                                        );
+                                    } catch (_) {
+                                      if (mounted)
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              context.tr(
+                                                'Unable to confirm access. Refresh and try again.',
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                    } finally {
+                                      if (dialogContext.mounted)
+                                        update(() => watching = false);
+                                    }
+                                  },
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: colors.primary,
+                              disabledForegroundColor: colors.textMuted,
+                              side: BorderSide(
+                                color: watching || !_access.adsAvailable
+                                    ? colors.border
+                                    : colors.primary,
+                              ),
+                              minimumSize: const Size.fromHeight(52),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 14,
+                              ),
+                              shape: const StadiumBorder(),
+                              textStyle: textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            icon: watching
+                                ? SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: colors.textMuted,
+                                    ),
+                                  )
+                                : const Icon(Icons.play_circle_outline),
+                            label: Text(
+                              context.tr('Watch an ad to try'),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 12),
+                        Text(
+                          context.tr('{count} ad rounds left this week', {
+                            'count': _access.remaining,
+                          }),
+                          textAlign: TextAlign.center,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ) ??
+        false;
   }
 
   Future<void> _pickRandom() async {
@@ -258,65 +523,73 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
                 onPressed: !_ready || _busy || !widget.hasMatches
                     ? null
                     : () async {
-                        if (_decision?['status'] != 'voting')
+                        if (widget.resumeOnly) {
+                          await _openChoice();
+                          return;
+                        }
+                        if (_decision?['status'] != 'voting') {
+                          if (!await _ensureFinalSwipe() || !mounted) return;
                           await _request('start');
+                        }
                         if (mounted && _error == null) await _openChoice();
                       },
                 child: _ActionLabel(
                   icon: widget.isSolo
                       ? Icons.check_circle_outline
-                      : Icons.people_outline,
+                      : Icons.workspace_premium_outlined,
                   text: context.tr(
                     _decision?['status'] == 'voting'
                         ? 'Continue choosing'
                         : widget.isSolo
                         ? 'Choose one'
-                        : 'Together',
+                        : 'Final Swipe',
                   ),
                 ),
               ),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton(
-                style: _equalActionStyle(context),
-                onPressed: !_ready || _busy || !widget.hasMatches
-                    ? null
-                    : () async {
-                        if (_decision?['status'] == 'voting') {
-                          final replace = await showDialog<bool>(
-                            context: context,
-                            builder: (c) => AlertDialog(
-                              content: Text(
-                                context.tr(
-                                  widget.isSolo
-                                      ? 'End this round and choose randomly instead?'
-                                      : 'End the shared round and choose randomly instead?',
+            if (!widget.resumeOnly) const SizedBox(width: 8),
+            if (!widget.resumeOnly)
+              Expanded(
+                child: OutlinedButton(
+                  style: _equalActionStyle(context),
+                  onPressed: !_ready || _busy || !widget.hasMatches
+                      ? null
+                      : () async {
+                          if (widget.isSolo &&
+                              _decision?['status'] == 'voting') {
+                            final replace = await showDialog<bool>(
+                              context: context,
+                              builder: (c) => AlertDialog(
+                                content: Text(
+                                  context.tr(
+                                    widget.isSolo
+                                        ? 'End this round and choose randomly instead?'
+                                        : 'End the shared round and choose randomly instead?',
+                                  ),
                                 ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(c, false),
+                                    child: Text(context.tr('Cancel')),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(c, true),
+                                    child: Text(context.tr('Choose randomly')),
+                                  ),
+                                ],
                               ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(c, false),
-                                  child: Text(context.tr('Cancel')),
-                                ),
-                                TextButton(
-                                  onPressed: () => Navigator.pop(c, true),
-                                  child: Text(context.tr('Choose randomly')),
-                                ),
-                              ],
-                            ),
-                          );
-                          if (replace != true || !mounted) return;
-                        }
-                        await _pickRandom();
-                        if (mounted && _error == null) await _openChoice();
-                      },
-                child: _ActionLabel(
-                  icon: Icons.shuffle,
-                  text: context.tr('Random'),
+                            );
+                            if (replace != true || !mounted) return;
+                          }
+                          await _pickRandom();
+                          if (mounted && _error == null) await _openChoice();
+                        },
+                  child: _ActionLabel(
+                    icon: Icons.shuffle,
+                    text: context.tr(widget.isSolo ? 'Random' : 'Pick for us'),
+                  ),
                 ),
               ),
-            ),
           ],
         ),
         if (_busy && !_ready) const LinearProgressIndicator(),
@@ -433,9 +706,7 @@ class _DecisionDialogState extends State<_DecisionDialog> {
                             ? (widget.isSolo
                                   ? 'Your choice'
                                   : 'Your shared choice')
-                            : (widget.isSolo
-                                  ? 'Choose one'
-                                  : 'Choose together'),
+                            : (widget.isSolo ? 'Choose one' : 'Final Swipe'),
                       ),
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(
@@ -451,7 +722,7 @@ class _DecisionDialogState extends State<_DecisionDialog> {
                   ),
                 ],
               ),
-              if (!widget.isSolo)
+              if (!widget.isSolo && widget.partnerName.isNotEmpty)
                 Text(
                   context.tr('with {name}', {'name': widget.partnerName}),
                   style: TextStyle(color: colors.textSecondary),
@@ -805,4 +1076,64 @@ class _RandomReveal extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Recovers already-funded rounds even after leaving the source pair session.
+class FinalSwipeResume extends StatefulWidget {
+  const FinalSwipeResume({super.key, this.excludeSession});
+  final String? excludeSession;
+  @override
+  State<FinalSwipeResume> createState() => _FinalSwipeResumeState();
+}
+
+class _FinalSwipeResumeState extends State<FinalSwipeResume> {
+  String? _session, _round;
+  Timer? _timer;
+  bool _loading = false;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    _timer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (mounted && TickerMode.of(context)) _load();
+    });
+  }
+
+  Future<void> _load() async {
+    if (_loading) return;
+    _loading = true;
+    try {
+      final result = await context.read<ApiService>().get(
+        '/api/couples/decision/resume',
+      );
+      if (mounted)
+        setState(() {
+          _session = (result['sessionId'] as String?) ?? _session;
+          _round = (result['roundId'] as String?) ?? _round;
+        });
+    } catch (_) {
+      /* A failed background lookup must not block Likes. */
+    } finally {
+      _loading = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _session == null || _session == widget.excludeSession
+      ? const SizedBox.shrink()
+      : PairDecisionActions(
+          key: ValueKey('$_session:$_round'),
+          initialRoundId: _round,
+          sessionId: _session!,
+          hasMatches: true,
+          partnerName: '',
+          resumeOnly: true,
+        );
 }
