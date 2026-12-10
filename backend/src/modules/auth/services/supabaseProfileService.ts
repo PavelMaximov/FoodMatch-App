@@ -23,7 +23,19 @@ function metadataString(user: User, key: string): string | undefined {
 export class SupabaseProfileService {
   constructor(private readonly databaseQuery: typeof queryPostgres = queryPostgres) {}
 
-  async verifyAccessToken(token: string): Promise<User> {
+  private readonly verifications = new Map<string, Promise<User>>();
+
+  verifyAccessToken(token: string): Promise<User> {
+    // Coalesce overlapping checks only. Every later request still checks Auth,
+    // so account deletion, revocation and expiry are never hidden by a TTL cache.
+    const existing = this.verifications.get(token);
+    if (existing) return existing;
+    const check = this.verifyRemoteToken(token).finally(() => this.verifications.delete(token));
+    this.verifications.set(token, check);
+    return check;
+  }
+
+  private async verifyRemoteToken(token: string): Promise<User> {
     const { data, error } = await getSupabaseAdminClient().auth.getUser(token);
     if (error || !data.user) throw new AppError('Invalid token', 401);
     return data.user;
@@ -38,6 +50,15 @@ export class SupabaseProfileService {
     try {
       // Use the exact pool used by domain repositories. This prevents a hosted
       // Auth/local database split from appearing to repair the wrong project.
+      const existing = await this.databaseQuery<Record<string, unknown>>(
+        'select id,email,display_name,avatar_url,measurement_system_preference,created_at,updated_at from public.profiles where id=$1',
+        [user.id],
+      );
+      const current = existing.rows[0];
+      if (current && current.email === email && current.display_name &&
+          (!avatarUrl || current.avatar_url === avatarUrl)) {
+        return this.mapProfile(current, email, displayName);
+      }
       const result = await this.databaseQuery<Record<string, unknown>>(
         `insert into public.profiles
            (id,email,display_name,avatar_url,measurement_system_preference)

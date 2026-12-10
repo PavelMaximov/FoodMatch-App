@@ -23,6 +23,7 @@ let stored: any = null, rounds: any[] = [], rewards: any[] = [];
 let tail = Promise.resolve();
 let tick = Date.now();
 let active = true;
+let rowLocks = 0;
 const now = () => new Date(++tick).toISOString();
 (db as any).withPostgresTransaction = async (task: () => Promise<unknown>) => {
     const previous = tail;
@@ -43,8 +44,10 @@ const now = () => new Date(++tick).toISOString();
 };
 (guard as any).lockActivePair = async (user: string, scope: any) => { assert(active && session.memberIds.includes(user)); assert.equal(scope.sessionId, session.id); return session; };
 (domainRepositories.coupleSessions as any).findById = async () => active ? session : null;
+(domainRepositories.coupleSessions as any).findActiveForUser = async (user: string) => active && session.memberIds.includes(user) ? session : null;
 (db as any).queryPostgres = async (sql: string, v: any[]) => {
     let rows: any[] = [];
+    if (sql.includes('for update')) rowLocks++;
     if (sql.includes('pg_advisory_xact_lock') || sql.startsWith('select id from couple_sessions'))
         return { rows };
     if (sql.startsWith('select count(*)'))
@@ -111,7 +114,9 @@ async function main() {
     for (const subscriber of [alice, bob]) {
         premium = new Set([subscriber]);
         const round = (await start()).decision!;
+        const beforePoll = rowLocks;
         assert.equal((await pairDecision(bob, scope())).access!.allowed, true);
+        assert.equal(rowLocks,beforePoll,'ordinary active-round polls must not acquire row locks');
         assert.equal((await realEntitlements.resolveEffectiveEntitlements(subscriber === alice ? bob : alice)).isPremium, false);
         premium.clear();
         await complete(round);

@@ -1,3 +1,4 @@
+import { measureDatabase } from './requestMetrics';
 import { AsyncLocalStorage } from 'async_hooks';
 import { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg';
 import { requireSupabaseDatabaseUrl } from '../../config/supabase';
@@ -17,9 +18,7 @@ export function queryPostgres<T extends QueryResultRow>(
   text: string,
   values: readonly unknown[] = [],
 ): Promise<QueryResult<T>> {
-  return (transaction.getStore() ?? getPostgresPool()).query<T>(text, [
-    ...values,
-  ]);
+  return measureDatabase(() => (transaction.getStore() ?? getPostgresPool()).query<T>(text, [...values]));
 }
 
 export async function closePostgresPool(): Promise<void> {

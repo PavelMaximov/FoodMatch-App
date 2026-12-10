@@ -208,14 +208,14 @@ export class PostgresDishRepository {
     return mapped;
   }
 
-  async getByPublicId(publicId: string): Promise<CatalogDish | null> {
+  async getByPublicId(publicId: string, options: { details?: boolean } = {}): Promise<CatalogDish | null> {
     const result = await this.databaseQuery<Record<string, unknown>>(
-      `${CATALOG_SELECT}
+      `${options.details === false ? 'select d.* from dishes d' : CATALOG_SELECT}
        where d.id::text = $1 or d.legacy_mongo_id = $1 or d.slug = $1
        limit 1`,
       [publicId],
     );
-    return result.rows[0] ? mapCatalogDish(result.rows[0]) : null;
+    return result.rows[0] ? mapCatalogDish(result.rows[0], {logIngredients: options.details !== false}) : null;
   }
 
   async getByIds(ids: string[]): Promise<CatalogDish[]> {

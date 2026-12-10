@@ -1,13 +1,17 @@
+import { createHash } from 'crypto';
+import { queryPostgres } from '../../../shared/db/postgresClient';
 import { AppError } from '../../../core/errors/AppError';
 import { domainRepositories } from '../../../infrastructure/repositories/domainRepositories';
 import { loadDishesById } from '../../../shared/db/dishIdMapping';
 import { toDishDto } from '../../dishes/dto/dishDto';
 export class MatchQueryService {
+  async getMyMatches(userId: string, mode: 'solo' | 'paired' | 'all' | undefined, options: {scope?: 'current' | 'all'; sessionId?: string; snapshot: true; knownRevision?: string}): Promise<any>;
+  async getMyMatches(userId: string, mode?: 'solo' | 'paired' | 'all', options?: {scope?: 'current' | 'all'; sessionId?: string}): Promise<any[]>;
   async getMyMatches(
     userId: string,
     mode: 'solo' | 'paired' | 'all' = 'all',
-    options: { scope?: 'current' | 'all'; sessionId?: string } = {},
-  ) {
+    options: { scope?: 'current' | 'all'; sessionId?: string; knownRevision?: string; snapshot?: boolean } = {},
+  ): Promise<any> {
     if (mode === 'all') {
       const pair = await domainRepositories.coupleSessions.findActiveForUser(userId);
       mode = pair ? 'paired' : 'solo';
@@ -19,7 +23,7 @@ export class MatchQueryService {
       if (options.sessionId && options.sessionId !== session?.id) {
         throw new AppError('This pair session is no longer current.', 409, 'PAIR_SESSION_CHANGED');
       }
-      if (!session) return [];
+      if (!session) return options.snapshot ? { matches: [], revision: 'empty' } : [];
       rows = await domainRepositories.matches.listForCouple(session.id);
     } else if (mode === 'solo') {
       const session = options.sessionId
@@ -35,7 +39,7 @@ export class MatchQueryService {
           'SOLO_SESSION_FORBIDDEN',
         );
       resolvedSoloSessionId = session?.id;
-      if (!resolvedSoloSessionId) return [];
+      if (!resolvedSoloSessionId) return options.snapshot ? { matches: [], revision: 'empty' } : [];
       rows = await domainRepositories.matches.listForSoloSession(
         userId,
         resolvedSoloSessionId,
@@ -43,8 +47,17 @@ export class MatchQueryService {
     } else {
       return [];
     }
+    let revision: string | undefined;
+    if (options.snapshot) {
+      const metadata = rows.length ? await queryPostgres(
+        'select id,updated_at from dishes where id=any($1::uuid[]) order by id',
+        [rows.map(row => row.dishId)],
+      ) : { rows: [] };
+      revision = createHash('sha256').update(JSON.stringify([rows, metadata.rows])).digest('hex');
+      if (revision === options.knownRevision) return { unchanged: true, revision };
+    }
     const dishes = await loadDishesById(rows.map((r) => r.dishId));
-    return rows
+    const matches = rows
       .map((m) => {
         const dish = toDishDto(dishes.get(m.dishId));
         if (!dish) return null;
@@ -61,6 +74,7 @@ export class MatchQueryService {
         };
       })
       .filter(Boolean);
+    return options.snapshot ? { matches, revision } : matches;
   }
   async getMySwipeHistory(userId: string) {
     const s = await domainRepositories.coupleSessions.findActiveForUser(userId);
