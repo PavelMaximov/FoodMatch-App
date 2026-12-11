@@ -43,6 +43,16 @@ class SwipeRepository {
   Future<dynamic> getResumableSoloSession() =>
       _apiService.get(ApiConstants.soloSwipesResumable);
 
+  Future<dynamic> undoPairedSwipe({
+    required String sessionId,
+    required String swipeId,
+    required String dishId,
+  }) => _apiService.post('/api/swipes/undo', {
+    'coupleSessionId': sessionId,
+    'swipeId': swipeId,
+    'dishId': dishId,
+  });
+
   Future<dynamic> undoSoloSwipe(String sessionId) => _apiService.post(
     ApiConstants.soloSwipeUndo(sessionId),
     <String, dynamic>{'compact': true},

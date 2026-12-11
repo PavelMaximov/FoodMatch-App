@@ -33,3 +33,9 @@ Backend offline checks and standalone Dart queue scenarios passed in the patch e
 ## Remaining boundaries
 
 General pair lifecycle/match synchronization remains polling (typically three seconds), with existing backoff. It was not replaced by a new realtime transport in this patch. Supabase Auth remains a remote dependency for non-overlapping requests. Deck preparation retains its transactional session lock to prevent mixed filter generations. SQL tracing will show whether either still dominates observed latency; removing these protections without an equivalent concurrency/security design is unsafe.
+
+## Paired Undo
+
+`POST /api/swipes/undo` accepts the active couple session UUID, the acknowledged swipe UUID and dish UUID. It locks/rechecks the session, cancels only the caller's latest matching swipe, removes a resulting mutual match, and returns the authoritative badge count. A replay never deletes a newer vote. Partner swipes, deck filters and independent Final Swipe rounds are preserved. The client restores the card immediately, waits for acknowledgment before accepting a new direction, and rolls back its index on failure; stale account/session responses are ignored.
+
+Deploy backend before Flutter for this endpoint. No additional database migration is needed for the Undo fix itself. Backend regression: `npm run test:paired-undo` (included in `check:backend`). Flutter regression: `flutter test test/logic/swipe_provider_test.dart`. Manually check Like → Undo → Dislike and Dislike → Undo → Like in a pair on both phones, including when a mutual match exists, then interrupt the Undo request and retry after reconnection.

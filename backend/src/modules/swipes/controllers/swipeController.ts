@@ -1,3 +1,4 @@
+import { undoPairedSwipe } from '../services/pairedUndoService';
 import { MatchQueryService } from '../../matches/services/matchQueryService';
 import { Response } from 'express';
 import { AuthRequest } from '../../../core/middleware/authMiddleware';
@@ -7,6 +8,10 @@ import { SessionResumeService } from '../services/sessionResumeService';
 const swipeService = new SwipeService();
 
 export class SwipeController {
+  async undo(req: AuthRequest, res: Response) {
+    res.json(await undoPairedSwipe(req.user!.id,req.body));
+  }
+
   async resumeState(req: AuthRequest, res: Response) {
     res.json(await new SessionResumeService().getForUser(req.user!.id));
   }

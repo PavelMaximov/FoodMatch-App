@@ -44,6 +44,119 @@ void main() {
     provider.currentSwipeMode = 'solo';
   });
 
+  test(
+    'paired Undo cancels the saved swipe before allowing the opposite direction',
+    () async {
+      provider.setActiveUser('user-a');
+      provider.currentSwipeMode = 'paired';
+      badgeController.initializeBaseline(
+        userId: 'user-a',
+        mode: 'paired',
+        sessionId: 'pair',
+        matchIds: [],
+      );
+      await provider.loadDeck();
+      fakeSwipeRepo.swipeResult = {
+        'swipe': {
+          'id': 'swipe-1',
+          'coupleId': 'pair',
+          'direction': 'like',
+          'matchCreated': true,
+          'matchId': 'match-1',
+          'badgeCount': 1,
+          'badgeDelta': 1,
+        },
+      };
+      await provider.like();
+      expect(provider.canUndo, isTrue);
+      fakeSwipeRepo.pendingUndo = Completer<dynamic>();
+      final pending = provider.undo();
+      expect(provider.currentDish?.id, '1');
+      expect(provider.canAcceptSwipe, isFalse);
+      expect(fakeSwipeRepo.pairedUndoCalls, 1);
+      expect(fakeSwipeRepo.lastPairedUndo, ('pair', 'swipe-1', '1'));
+      fakeSwipeRepo.pendingUndo!.complete({
+        'undo': {
+          'success': true,
+          'sessionId': 'pair',
+          'swipeId': 'swipe-1',
+          'restoredDishId': '1',
+          'badgeCount': 0,
+          'badgeDelta': -1,
+          'removedMatchId': 'match-1',
+        },
+      });
+      await pending;
+      expect(provider.currentDish?.id, '1');
+      expect(provider.canAcceptSwipe, isTrue);
+      expect(provider.canUndo, isFalse);
+      expect(badgeController.badgeCount, 0);
+      fakeSwipeRepo.swipeResult = {
+        'swipe': {
+          'id': 'swipe-2',
+          'coupleId': 'pair',
+          'direction': 'dislike',
+          'matchCreated': false,
+          'badgeCount': 0,
+          'badgeDelta': 0,
+        },
+      };
+      await provider.dislike();
+      expect(fakeSwipeRepo.sentSwipes, [('1', 'like'), ('1', 'dislike')]);
+      expect(provider.error, isNull);
+    },
+  );
+
+  test(
+    'paired Undo failure restores the current index and retains the retry target',
+    () async {
+      provider.setActiveUser('user-a');
+      provider.currentSwipeMode = 'paired';
+      await provider.loadDeck();
+      fakeSwipeRepo.swipeResult = {
+        'swipe': {'id': 'swipe-1', 'coupleId': 'pair', 'direction': 'dislike'},
+      };
+      await provider.dislike();
+      fakeSwipeRepo.pendingUndo = Completer<dynamic>();
+      final pending = provider.undo();
+      expect(provider.currentIndex, 0);
+      fakeSwipeRepo.pendingUndo!.completeError(
+        const ApiException('Unavailable', statusCode: 503),
+      );
+      await pending;
+      expect(provider.currentIndex, 1);
+      expect(provider.canUndo, isTrue);
+      expect(provider.error, isNotNull);
+    },
+  );
+
+  test('paired Undo response cannot restore a previous account deck', () async {
+    provider.setActiveUser('user-a');
+    provider.currentSwipeMode = 'paired';
+    await provider.loadDeck();
+    fakeSwipeRepo.swipeResult = {
+      'swipe': {'id': 'swipe-1', 'coupleId': 'pair', 'direction': 'like'},
+    };
+    await provider.like();
+    fakeSwipeRepo.pendingUndo = Completer<dynamic>();
+    final pending = provider.undo();
+    provider.setActiveUser('user-b');
+    fakeSwipeRepo.pendingUndo!.complete({
+      'undo': {
+        'success': true,
+        'sessionId': 'pair',
+        'swipeId': 'swipe-1',
+        'restoredDishId': '1',
+        'badgeCount': 0,
+        'badgeDelta': 0,
+      },
+    });
+    await pending;
+    expect(provider.deck, isEmpty);
+    expect(provider.canUndo, isFalse);
+    expect(provider.isSendingSwipe, isFalse);
+  });
+
   test('offline replay keeps failed tail and routes only the current solo scope', () async {
     provider.setActiveUser('user');
     provider.currentSwipeMode = 'solo';
@@ -512,6 +625,8 @@ class _FakeSwipeRepository extends SwipeRepository {
   dynamic swipeResult = <String, dynamic>{};
   Completer<dynamic>? pendingUndo;
   int undoCalls = 0;
+  int pairedUndoCalls = 0;
+  (String,String,String)? lastPairedUndo;
   bool holdSwipes = false;
   final requests = <Completer<dynamic>>[];
   dynamic undoResult = <String, dynamic>{};
@@ -546,6 +661,17 @@ class _FakeSwipeRepository extends SwipeRepository {
       return completer.future;
     }
     return swipeResult;
+  }
+
+  @override
+  Future<dynamic> undoPairedSwipe({
+    required String sessionId,
+    required String swipeId,
+    required String dishId,
+  }) async {
+    pairedUndoCalls++;
+    lastPairedUndo = (sessionId, swipeId, dishId);
+    return pendingUndo == null ? undoResult : await pendingUndo!.future;
   }
 
   @override
