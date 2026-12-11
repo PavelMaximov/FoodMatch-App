@@ -1,3 +1,4 @@
+import '../../domain/final_vote_queue.dart';
 import '../../../ads/rewarded_ad_service.dart';
 import '../../../premium/domain/final_swipe_access.dart';
 import '../../domain/solo_decision.dart';
@@ -26,7 +27,9 @@ class PairDecisionActions extends StatefulWidget {
     this.soloDishes,
     this.resumeOnly = false,
     this.initialRoundId,
+    this.initialDishes = const [],
   });
+  final List<Dish> initialDishes;
   final String? initialRoundId;
   final bool resumeOnly;
   final List<Dish>? soloDishes;
@@ -40,6 +43,10 @@ class PairDecisionActions extends StatefulWidget {
 
 class _PairDecisionActionsState extends State<PairDecisionActions> {
   final _soloDecision = SoloDecision();
+  final _votes = FinalVoteQueue();
+  int _stateVersion = 0;
+  VoidCallback? _refreshDialog;
+  final Map<String, Future<Dish>> _dishLoads = {};
   FinalSwipeAccess _access = const FinalSwipeAccess();
   Timer? _timer;
   Map<String, dynamic>? _decision;
@@ -53,6 +60,7 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
   @override
   void initState() {
     super.initState();
+    _seedDishes();
     if (widget.isSolo) {
       _ready = true;
       return;
@@ -63,8 +71,30 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
     });
   }
 
+  void _seedDishes() {
+    for (final dish in widget.initialDishes) {
+      _dishes[dish.id] = dish;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant PairDecisionActions oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _seedDishes();
+  }
+
+  Map<String, dynamic>? get _visibleDecision {
+    final state = _decision;
+    if (state == null || !_votes.hasPending) return state;
+    return {
+      ...state,
+      'myVotes': {...?state['myVotes'] as Map?, ..._votes.pending},
+    };
+  }
+
   @override
   void dispose() {
+    _votes.invalidate();
     _timer?.cancel();
     super.dispose();
   }
@@ -72,6 +102,7 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
   Future<void> _refresh() async {
     if (widget.isSolo ||
         _busy ||
+        _votes.hasPending ||
         _randomTransition ||
         _displayingRandom ||
         !mounted)
@@ -81,6 +112,54 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
 
   Future<void> _request([String? action, String? dishId, bool? like]) async {
     if (_busy || !mounted) return;
+    if (!widget.isSolo && action == 'vote' && dishId != null && like != null) {
+      final state = _decision;
+      if (state == null || state['status'] != 'voting') return;
+      final roundId = state['id'];
+      ++_stateVersion;
+      final generation = _votes.generation;
+      _votes.enqueue(
+        dishId: dishId,
+        like: like,
+        onChanged: () {
+          if (mounted) {
+            setState(() {});
+            _refreshDialog?.call();
+          }
+        },
+        onFailure: () {
+          if (!mounted) return;
+          setState(
+            () => _error = context.tr(
+              'Unable to load your shared choice. Please try again.',
+            ),
+          );
+          _refreshDialog?.call();
+          unawaited(_refresh());
+        },
+        send: () async {
+          final data = await context
+              .read<ApiService>()
+              .post('/api/couples/decision', {
+                'sessionId': widget.sessionId,
+                'action': 'vote',
+                'roundId': roundId,
+                'revision': state['revision'] ?? 0,
+                'dishId': dishId,
+                'like': like,
+              });
+          if (!mounted ||
+              generation != _votes.generation ||
+              _decision?['id'] != roundId)
+            return;
+          setState(() {
+            _decision = Map<String, dynamic>.from(data['decision'] as Map);
+            _error = null;
+          });
+        },
+      );
+      return;
+    }
     if (widget.isSolo) {
       if (action == null) return;
       setState(() {
@@ -116,7 +195,8 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
       _error = null;
     });
     try {
-      await _refreshInFlight;
+      ++_stateVersion;
+      await _votes.settled;
       if (mounted) await _performRequest(action, dishId, like);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -128,6 +208,7 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
     String? dishId,
     bool? like,
   ]) async {
+    final version = _stateVersion;
     try {
       final api = context.read<ApiService>();
       final data = action == null
@@ -142,7 +223,7 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
               if (dishId != null) 'dishId': dishId,
               if (like != null) 'like': like,
             });
-      if (!mounted) return;
+      if (!mounted || (action == null && version != _stateVersion)) return;
       setState(() {
         _decision = (data as Map)['decision'] == null
             ? null
@@ -161,7 +242,7 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
         unawaited(_openChoice());
       }
     } catch (_) {
-      if (mounted)
+      if (mounted && (action != null || version == _stateVersion))
         setState(
           () => _error = context.tr(
             'Unable to load your shared choice. Please try again.',
@@ -172,9 +253,15 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
 
   Future<Dish> _dish(String id) async {
     if (_dishes[id] != null) return _dishes[id]!;
-    final dish = await context.read<DishRepository>().getDishById(id);
-    _dishes[id] = dish;
-    return dish;
+    return _dishLoads.putIfAbsent(id, () async {
+      try {
+        final dish = await context.read<DishRepository>().getDishById(id);
+        _dishes[id] = dish;
+        return dish;
+      } finally {
+        _dishLoads.remove(id);
+      }
+    });
   }
 
   Future<void> _openChoice() async {
@@ -185,12 +272,15 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
       barrierColor: context.fmColors.modalBarrier,
       builder: (_) => StatefulBuilder(
         builder: (dialogContext, update) {
+          _refreshDialog = () {
+            if (dialogContext.mounted) update(() {});
+          };
           // Refresh dialog content when its server state changes, without creating
           // another route or changing the normal swipe deck.
           return _DecisionDialog(
             isSolo: widget.isSolo,
             partnerName: widget.partnerName,
-            readState: () => _decision,
+            readState: () => _visibleDecision,
             dish: _dish,
             request: (action, id, like) async {
               if (action == 'start' && !await _ensureFinalSwipe()) return;
@@ -219,6 +309,7 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
       _shownWinner = _decision?['winnerId'] == null
           ? _shownWinner
           : _decision?['id'] as String?;
+      _refreshDialog = null;
       setState(() {
         _dialogOpen = false;
         _displayingRandom = false;
@@ -229,9 +320,13 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
 
   Future<bool> _ensureFinalSwipe() async {
     if (widget.isSolo || _decision?['status'] == 'voting') return true;
-    await _refreshInFlight;
-    await _refresh();
+    if (!_ready) {
+      await _refreshInFlight;
+      if (!_ready) await _refresh();
+    }
     if (!mounted) return false;
+    // The start endpoint rechecks access atomically; an old poll must never
+    // delay this tap or overwrite the subsequent mutation response.
     if (_access.allowed) return true;
     bool watching = false;
     return await showDialog<bool>(
@@ -631,7 +726,7 @@ class _DecisionDialogState extends State<_DecisionDialog> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 3), (_) async {
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) async {
       await widget.refresh();
       if (mounted) setState(() {});
     });
@@ -678,6 +773,13 @@ class _DecisionDialogState extends State<_DecisionDialog> {
     if (id != _loadingId) {
       _loadingId = id;
       _loading = id == null ? null : widget.dish(id);
+      for (final next in pending.skip(1).take(2)) {
+        unawaited(
+          widget
+              .dish(next)
+              .then<void>((_) {}, onError: (Object _, StackTrace __) {}),
+        );
+      }
     }
     final busy = _sending || widget.readBusy();
     final colors = context.fmColors;

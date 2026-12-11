@@ -31,7 +31,6 @@ class ApiService {
   final String? Function()? _accessTokenProvider;
   static const Duration _timeout = Duration(seconds: 15);
   static const int _maxRetries = 1;
-  static const Duration _minRequestInterval = Duration(milliseconds: 300);
   static bool _didLogApiConfig = false;
 
   bool _isSocketException(Object error) =>
@@ -39,7 +38,6 @@ class ApiService {
 
   String? _token;
   final _tokenRefresh = SingleFlight<bool>();
-  DateTime? _lastRequestTime;
   Future<void> Function()? onUnauthorized;
   bool _handlingUnauthorized = false;
   int _authBoundaryVersion = 0;
@@ -58,7 +56,10 @@ class ApiService {
           ? _supabase?.auth.currentUser?.id == userId
           : _currentAccessToken == accessToken;
       if (version != _authBoundaryVersion || !sameIdentity) {
-        throw const ApiException('Account changed. Please try again.', code: 'REQUEST_SCOPE_CHANGED');
+        throw const ApiException(
+          'Account changed. Please try again.',
+          code: 'REQUEST_SCOPE_CHANGED',
+        );
       }
     };
   }
@@ -104,31 +105,27 @@ class ApiService {
     await _secureStorage.delete(key: _tokenKey);
   }
 
-  Future<void> _throttle() async {
-    if (_lastRequestTime != null) {
-      final Duration elapsed = DateTime.now().difference(_lastRequestTime!);
-      if (elapsed < _minRequestInterval) {
-        await Future<void>.delayed(_minRequestInterval - elapsed);
-      }
-    }
-    _lastRequestTime = DateTime.now();
-  }
-
   Future<dynamic> get(String endpoint) async {
     final assertCurrentScope = _captureRequestScope();
     final uri = _backendUri('GET', endpoint);
     try {
-      await _throttle();
       AppLogger.api('GET', uri.toString());
       final stopwatch = Stopwatch()..start();
       var response = await _requestWithRetry(
-        () => _client.get(uri, headers: _getHeaders(assertCurrentScope: assertCurrentScope)),
+        () => _client.get(
+          uri,
+          headers: _getHeaders(assertCurrentScope: assertCurrentScope),
+        ),
+        retryRead: true,
       );
       response = await _refreshAndRetryIfUnauthorized(
         endpoint,
         response,
         assertCurrentScope,
-        () => _client.get(uri, headers: _getHeaders(assertCurrentScope: assertCurrentScope)),
+        () => _client.get(
+          uri,
+          headers: _getHeaders(assertCurrentScope: assertCurrentScope),
+        ),
       );
       stopwatch.stop();
       AppLogger.api(
@@ -142,8 +139,10 @@ class ApiService {
       assertCurrentScope();
       return _handleResponse(response);
     } on TimeoutException {
+      assertCurrentScope();
       throw const ApiException(AppStrings.requestTimeout);
     } catch (e) {
+      assertCurrentScope();
       if (_isSocketException(e)) {
         throw const ApiException(AppStrings.noInternet);
       }
@@ -156,17 +155,24 @@ class ApiService {
     final assertCurrentScope = _captureRequestScope();
     final uri = _backendUri('POST', endpoint);
     try {
-      await _throttle();
       AppLogger.api('POST', uri.toString());
       final stopwatch = Stopwatch()..start();
       var response = await _requestWithRetry(
-        () => _client.post(uri, headers: _getHeaders(assertCurrentScope: assertCurrentScope), body: jsonEncode(body)),
+        () => _client.post(
+          uri,
+          headers: _getHeaders(assertCurrentScope: assertCurrentScope),
+          body: jsonEncode(body),
+        ),
       );
       response = await _refreshAndRetryIfUnauthorized(
         endpoint,
         response,
         assertCurrentScope,
-        () => _client.post(uri, headers: _getHeaders(assertCurrentScope: assertCurrentScope), body: jsonEncode(body)),
+        () => _client.post(
+          uri,
+          headers: _getHeaders(assertCurrentScope: assertCurrentScope),
+          body: jsonEncode(body),
+        ),
       );
       stopwatch.stop();
       AppLogger.api(
@@ -180,8 +186,10 @@ class ApiService {
       assertCurrentScope();
       return _handleResponse(response);
     } on TimeoutException {
+      assertCurrentScope();
       throw const ApiException(AppStrings.requestTimeout);
     } catch (e) {
+      assertCurrentScope();
       if (_isSocketException(e)) {
         throw const ApiException(AppStrings.noInternet);
       }
@@ -203,17 +211,24 @@ class ApiService {
     final assertCurrentScope = _captureRequestScope();
     final uri = _backendUri('PUT', endpoint);
     try {
-      await _throttle();
       AppLogger.api('PUT', uri.toString());
       final stopwatch = Stopwatch()..start();
       var response = await _requestWithRetry(
-        () => _client.put(uri, headers: _getHeaders(assertCurrentScope: assertCurrentScope), body: jsonEncode(body)),
+        () => _client.put(
+          uri,
+          headers: _getHeaders(assertCurrentScope: assertCurrentScope),
+          body: jsonEncode(body),
+        ),
       );
       response = await _refreshAndRetryIfUnauthorized(
         endpoint,
         response,
         assertCurrentScope,
-        () => _client.put(uri, headers: _getHeaders(assertCurrentScope: assertCurrentScope), body: jsonEncode(body)),
+        () => _client.put(
+          uri,
+          headers: _getHeaders(assertCurrentScope: assertCurrentScope),
+          body: jsonEncode(body),
+        ),
       );
       stopwatch.stop();
       AppLogger.api(
@@ -227,8 +242,10 @@ class ApiService {
       assertCurrentScope();
       return _handleResponse(response);
     } on TimeoutException {
+      assertCurrentScope();
       throw const ApiException(AppStrings.requestTimeout);
     } catch (e) {
+      assertCurrentScope();
       if (_isSocketException(e)) {
         throw const ApiException(AppStrings.noInternet);
       }
@@ -241,19 +258,24 @@ class ApiService {
     final assertCurrentScope = _captureRequestScope();
     final uri = _backendUri('PATCH', endpoint);
     try {
-      await _throttle();
       AppLogger.api('PATCH', uri.toString());
       final stopwatch = Stopwatch()..start();
       var response = await _requestWithRetry(
-        () =>
-            _client.patch(uri, headers: _getHeaders(assertCurrentScope: assertCurrentScope), body: jsonEncode(body)),
+        () => _client.patch(
+          uri,
+          headers: _getHeaders(assertCurrentScope: assertCurrentScope),
+          body: jsonEncode(body),
+        ),
       );
       response = await _refreshAndRetryIfUnauthorized(
         endpoint,
         response,
         assertCurrentScope,
-        () =>
-            _client.patch(uri, headers: _getHeaders(assertCurrentScope: assertCurrentScope), body: jsonEncode(body)),
+        () => _client.patch(
+          uri,
+          headers: _getHeaders(assertCurrentScope: assertCurrentScope),
+          body: jsonEncode(body),
+        ),
       );
       stopwatch.stop();
       AppLogger.api(
@@ -267,8 +289,10 @@ class ApiService {
       assertCurrentScope();
       return _handleResponse(response);
     } on TimeoutException {
+      assertCurrentScope();
       throw const ApiException(AppStrings.requestTimeout);
     } catch (e) {
+      assertCurrentScope();
       if (_isSocketException(e)) {
         throw const ApiException(AppStrings.noInternet);
       }
@@ -281,17 +305,22 @@ class ApiService {
     final assertCurrentScope = _captureRequestScope();
     final uri = _backendUri('DELETE', endpoint);
     try {
-      await _throttle();
       AppLogger.api('DELETE', uri.toString());
       final stopwatch = Stopwatch()..start();
       var response = await _requestWithRetry(
-        () => _client.delete(uri, headers: _getHeaders(assertCurrentScope: assertCurrentScope)),
+        () => _client.delete(
+          uri,
+          headers: _getHeaders(assertCurrentScope: assertCurrentScope),
+        ),
       );
       response = await _refreshAndRetryIfUnauthorized(
         endpoint,
         response,
         assertCurrentScope,
-        () => _client.delete(uri, headers: _getHeaders(assertCurrentScope: assertCurrentScope)),
+        () => _client.delete(
+          uri,
+          headers: _getHeaders(assertCurrentScope: assertCurrentScope),
+        ),
       );
       stopwatch.stop();
       AppLogger.api(
@@ -305,8 +334,10 @@ class ApiService {
       assertCurrentScope();
       return _handleResponse(response);
     } on TimeoutException {
+      assertCurrentScope();
       throw const ApiException(AppStrings.requestTimeout);
     } catch (e) {
+      assertCurrentScope();
       if (_isSocketException(e)) {
         throw const ApiException(AppStrings.noInternet);
       }
@@ -324,11 +355,13 @@ class ApiService {
     final assertCurrentScope = _captureRequestScope();
     final uri = _backendUri('POST', endpoint);
     try {
-      await _throttle();
       AppLogger.api('POST-MULTIPART', uri.toString());
       final stopwatch = Stopwatch()..start();
       var response = await _requestWithRetry(() async {
-        final headers = _getHeaders(withAuth: true, assertCurrentScope: assertCurrentScope)..remove('Content-Type');
+        final headers = _getHeaders(
+          withAuth: true,
+          assertCurrentScope: assertCurrentScope,
+        )..remove('Content-Type');
         final request = http.MultipartRequest('POST', uri)
           ..headers.addAll(headers)
           ..fields.addAll(fields ?? const <String, String>{})
@@ -349,7 +382,10 @@ class ApiService {
         response,
         assertCurrentScope,
         () async {
-          final headers = _getHeaders(withAuth: true, assertCurrentScope: assertCurrentScope)..remove('Content-Type');
+          final headers = _getHeaders(
+            withAuth: true,
+            assertCurrentScope: assertCurrentScope,
+          )..remove('Content-Type');
           final request = http.MultipartRequest('POST', uri)
             ..headers.addAll(headers)
             ..fields.addAll(fields ?? const <String, String>{})
@@ -382,8 +418,10 @@ class ApiService {
       }
       throw const ApiException(AppStrings.unknownError);
     } on TimeoutException {
+      assertCurrentScope();
       throw const ApiException(AppStrings.requestTimeout);
     } catch (e) {
+      assertCurrentScope();
       if (_isSocketException(e)) {
         throw const ApiException(AppStrings.noInternet);
       }
@@ -407,7 +445,10 @@ class ApiService {
     return MediaType('image', 'jpeg');
   }
 
-  Map<String, String> _getHeaders({bool withAuth = true, void Function()? assertCurrentScope}) {
+  Map<String, String> _getHeaders({
+    bool withAuth = true,
+    void Function()? assertCurrentScope,
+  }) {
     assertCurrentScope?.call();
     final headers = {
       'Content-Type': 'application/json',
@@ -441,16 +482,24 @@ class ApiService {
       _token;
 
   Future<http.Response> _requestWithRetry(
-    Future<http.Response> Function() request,
-  ) async {
+    Future<http.Response> Function() request, {
+    bool retryRead = false,
+  }) async {
     int attempt = 0;
+    final budget = Stopwatch()..start();
     while (true) {
       try {
-        return await request().timeout(_timeout);
+        final remaining = _timeout - budget.elapsed;
+        if (remaining <= Duration.zero)
+          throw TimeoutException('Request deadline exceeded');
+        return await request().timeout(remaining);
       } catch (e) {
         if (e is ApiException && e.code == 'REQUEST_SCOPE_CHANGED') rethrow;
         attempt++;
-        if (attempt > _maxRetries) rethrow;
+        if (!retryRead ||
+            attempt > _maxRetries ||
+            _timeout - budget.elapsed <= const Duration(seconds: 1))
+          rethrow;
         AppLogger.info('Retrying request: attempt $attempt');
         await Future<void>.delayed(const Duration(seconds: 1));
       }
