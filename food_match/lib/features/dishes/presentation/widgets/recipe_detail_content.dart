@@ -221,33 +221,35 @@ class _RecipeContent extends StatelessWidget {
             const SizedBox(height: AppDimensions.paddingS),
             if (activeTab == _RecipeDetailTab.ingredients) ...<Widget>[
               if (ingredientRows.isNotEmpty || shoppingIngredients.isNotEmpty)
-                SizedBox(
-                  width: double.infinity,
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: AppDimensions.paddingS,
-                    runSpacing: AppDimensions.paddingXS,
-                    children: <Widget>[
-                      if (ingredientRows.isNotEmpty)
-                        Text(
-                          context.copy.count(
-                            'ingredients',
-                            ingredientRows.length,
-                          ),
-                          style: AppTextStyles.bodyMedium.copyWith(
-                            color: colors.textMuted,
-                          ),
-                        ),
-                      if (shoppingIngredients.isNotEmpty)
-                        _ShoppingListButton(
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: <Widget>[
+                    Expanded(
+                      child: ingredientRows.isEmpty
+                          ? const SizedBox.shrink()
+                          : Text(
+                              context.copy.count(
+                                'ingredients',
+                                ingredientRows.length,
+                              ),
+                              style: AppTextStyles.bodyMedium.copyWith(
+                                color: colors.textMuted,
+                              ),
+                            ),
+                    ),
+                    if (shoppingIngredients.isNotEmpty) ...<Widget>[
+                      const SizedBox(width: AppDimensions.paddingS),
+                      Flexible(
+                        flex: 2,
+                        child: _ShoppingListButton(
                           isLocked: groceryListLocked,
                           isLoading: isAddingIngredients,
                           onPressed: () =>
                               onAddIngredients(this.dish, shoppingIngredients),
                         ),
+                      ),
                     ],
-                  ),
+                  ],
                 ),
               _IngredientsContent(rows: ingredientRows),
             ] else
@@ -348,17 +350,16 @@ class _ShoppingListButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.fmColors;
-    return OutlinedButton(
+    final button = OutlinedButton(
       onPressed: isLoading ? null : onPressed,
       style: OutlinedButton.styleFrom(
         foregroundColor: colors.textPrimary,
         side: BorderSide(color: colors.border),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppDimensions.paddingS,
-          vertical: AppDimensions.paddingXS,
-        ),
+        minimumSize: const Size(0, 36),
+        tapTargetSize: MaterialTapTargetSize.padded,
+        padding: const EdgeInsets.all(AppDimensions.paddingXS),
         shape: const StadiumBorder(),
-        textStyle: AppTextStyles.bodyMedium.copyWith(
+        textStyle: AppTextStyles.bodySmall.copyWith(
           fontWeight: FontWeight.w800,
         ),
       ),
@@ -370,20 +371,12 @@ class _ShoppingListButton extends StatelessWidget {
         children: <Widget>[
           if (isLoading)
             const SizedBox.square(
-              dimension: AppDimensions.iconSizeS,
+              dimension: 16,
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           else
-            const Icon(
-              Icons.shopping_cart_outlined,
-              size: AppDimensions.iconSizeS,
-            ),
-          Text(
-            context.tr(
-              isLocked ? 'Grocery list' : 'Add ingredients to the grocery list',
-            ),
-            textAlign: TextAlign.center,
-          ),
+            const Icon(Icons.shopping_cart_outlined, size: 16),
+          Text(context.tr('Grocery list'), textAlign: TextAlign.center),
           if (isLocked)
             DecoratedBox(
               decoration: BoxDecoration(
@@ -392,8 +385,8 @@ class _ShoppingListButton extends StatelessWidget {
               ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: AppDimensions.paddingS,
-                  vertical: AppDimensions.paddingXS,
+                  horizontal: AppDimensions.paddingXS,
+                  vertical: 2,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -420,6 +413,13 @@ class _ShoppingListButton extends StatelessWidget {
         ],
       ),
     );
+
+    return isLocked
+        ? button
+        : Tooltip(
+            message: context.tr('Add ingredients to the grocery list'),
+            child: button,
+          );
   }
 }
 

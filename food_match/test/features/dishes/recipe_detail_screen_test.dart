@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:food_match/core/theme/app_dimensions.dart';
 import 'package:food_match/core/theme/app_theme.dart';
 import 'package:food_match/data/models/dish.dart';
 import 'package:food_match/data/models/measurement_system.dart';
@@ -23,9 +24,12 @@ import '../../helpers/premium_test_fonts.dart';
 void main() {
   setUpAll(loadPremiumTestFonts);
 
-  for (final locale in LocaleController.supportedLocales) {
+  for (final (locale, textScale) in [
+    for (final locale in LocaleController.supportedLocales)
+      for (final textScale in [1.0, 2.0]) (locale, textScale),
+  ]) {
     testWidgets(
-      'recipe tabs and shopping action fit in ${locale.languageCode}',
+      'recipe tabs and shopping action fit in ${locale.languageCode} at ${textScale}x',
       (tester) async {
         tester.view.physicalSize = const Size(320, 568);
         tester.view.devicePixelRatio = 1;
@@ -68,7 +72,7 @@ void main() {
               builder: (context, child) => MediaQuery(
                 data: MediaQuery.of(
                   context,
-                ).copyWith(textScaler: const TextScaler.linear(2)),
+                ).copyWith(textScaler: TextScaler.linear(textScale)),
                 child: child!,
               ),
               home: RecipeDetailScreen(dishId: dish.id, dish: dish),
@@ -82,7 +86,28 @@ void main() {
           copy.text('Grocery list'),
         );
         expect(find.text('Recipe tag'), findsNothing);
-        expect(find.text(copy.count('ingredients', 1)), findsOneWidget);
+        final ingredientCount = find.text(copy.count('ingredients', 1));
+        expect(ingredientCount, findsOneWidget);
+        final countBounds = tester.getRect(ingredientCount);
+        final actionBounds = tester.getRect(shoppingAction);
+        final viewport = tester.getRect(find.byType(CustomScrollView));
+        expect(actionBounds.left, greaterThan(countBounds.right));
+        expect(actionBounds.right, viewport.right - AppDimensions.paddingM);
+        expect(actionBounds.center.dy, closeTo(countBounds.center.dy, 1));
+        expect(
+          actionBounds.height,
+          greaterThanOrEqualTo(kMinInteractiveDimension),
+        );
+        if (textScale == 1) {
+          final pill = find.descendant(
+            of: shoppingAction,
+            matching: find.byType(Material),
+          );
+          expect(
+            tester.getSize(pill).height,
+            lessThan(kMinInteractiveDimension),
+          );
+        }
         expect(
           find.descendant(of: shoppingAction, matching: find.text('Premium')),
           findsOneWidget,
