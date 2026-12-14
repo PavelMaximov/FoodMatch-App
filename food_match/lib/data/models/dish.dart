@@ -176,11 +176,12 @@ class Dish {
   final int cookTime;
   final int prepTimeMinutes, cookTimeMinutes, totalTimeMinutes;
   final String totalTimeTier;
-  int get resolvedTotalTimeMinutes => totalTimeMinutes > 0
-      ? totalTimeMinutes
-      : cookTime > 0
-      ? cookTime
-      : prepTimeMinutes + cookTimeMinutes;
+  int get resolvedTotalTimeMinutes {
+    if (totalTimeMinutes > 0) return totalTimeMinutes;
+    final componentTime = prepTimeMinutes + cookTimeMinutes;
+    return componentTime > 0 ? componentTime : cookTime;
+  }
+
   bool get hasTime => resolvedTotalTimeMinutes > 0 || totalTimeTier.isNotEmpty;
   String get totalTimeDisplay {
     final minutes = resolvedTotalTimeMinutes;

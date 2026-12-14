@@ -68,12 +68,9 @@ export function toDishDto(dish: any): DishDto | null {
   const cookTime = firstNumber(raw.cookTime, raw.cook_time_minutes, raw.total_time_minutes);
   const prepTimeMinutes = firstNumber(raw.prepTimeMinutes, raw.prep_time_minutes);
   const cookTimeMinutes = firstNumber(raw.cookTimeMinutes, raw.cook_time_minutes);
-  const totalTime = firstNumber(
-    raw.totalTime,
-    raw.total_time_minutes,
-    firstNumber(raw.prep_time_minutes) + firstNumber(raw.cook_time_minutes),
-    cookTime,
-  );
+  const totalTime = firstNumber(raw.totalTimeMinutes, raw.totalTime, raw.total_time_minutes)
+    || (prepTimeMinutes + cookTimeMinutes)
+    || cookTime;
 
   const dto: DishDto = {
     id: firstString(raw.id, raw.sourceId, raw._id?.toString()),

@@ -169,10 +169,12 @@ export class PostgresDishRepository {
     const startedAt = Date.now();
     const [result, ingredientResult] = await Promise.all([
       this.databaseQuery<Record<string, unknown>>(
-        `select d.* from dishes d
+        `select d.*,
+         array(select t.name from dish_tags t where t.dish_id = d.id order by t.position, t.name) as tags
+       from dishes d
        where d.status in ('approved', 'active')
          and (d.visibility = 'public' or d.owner_id = $1)
-       order by d.updated_at desc`,
+       order by d.updated_at desc, d.id`,
         [ownerId ?? null],
       ),
       this.databaseQuery<Record<string, unknown>>(
