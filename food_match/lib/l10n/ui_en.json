@@ -756,5 +756,10 @@
   "Your choice": "Your choice",
   "Like some dishes first to make your choice.": "Like some dishes first to make your choice.",
   "End this round and choose randomly instead?": "End this round and choose randomly instead?",
-  "No dish chosen. Try again or choose randomly.": "No dish chosen. Try again or choose randomly."
+  "No dish chosen. Try again or choose randomly.": "No dish chosen. Try again or choose randomly.",
+  "How do you want to swipe?": "How do you want to swipe?",
+  "Your previous shared session has ended.": "Your previous shared session has ended.",
+  "Swipe on your own. Likes are saved to your list.": "Swipe on your own. Likes are saved to your list.",
+  "Swipe with a partner and find shared favorites.": "Swipe with a partner and find shared favorites.",
+  "Share your invite code. A dish becomes a match when you both swipe right.": "Share your invite code. A dish becomes a match when you both swipe right."
 }

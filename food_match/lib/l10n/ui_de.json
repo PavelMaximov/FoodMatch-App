@@ -756,5 +756,10 @@
   "Your choice": "Deine Auswahl",
   "Like some dishes first to make your choice.": "Like zuerst ein paar Gerichte, um deine Auswahl zu treffen.",
   "End this round and choose randomly instead?": "Diese Runde beenden und stattdessen zufällig auswählen?",
-  "No dish chosen. Try again or choose randomly.": "Kein Gericht gewählt. Versuche es erneut oder wähle zufällig."
+  "No dish chosen. Try again or choose randomly.": "Kein Gericht gewählt. Versuche es erneut oder wähle zufällig.",
+  "How do you want to swipe?": "Wie möchtest du auswählen?",
+  "Your previous shared session has ended.": "Eure letzte gemeinsame Sitzung ist beendet.",
+  "Swipe on your own. Likes are saved to your list.": "Wische allein durch Gerichte. Deine Likes werden direkt gespeichert.",
+  "Swipe with a partner and find shared favorites.": "Findet zu zweit eure gemeinsamen Lieblingsgerichte.",
+  "Share your invite code. A dish becomes a match when you both swipe right.": "Teile deinen Einladungscode. Ein Match entsteht, wenn ihr beide nach rechts wischt."
 }
