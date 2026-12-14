@@ -184,8 +184,8 @@ class _RecipeContent extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           AppDimensions.paddingM,
-          26,
-          AppDimensions.paddingL,
+          AppDimensions.paddingM,
+          AppDimensions.paddingM,
           safePadding.bottom +
               AppDimensions.bottomNavHeight +
               AppDimensions.paddingXL,
@@ -197,72 +197,61 @@ class _RecipeContent extends StatelessWidget {
               dish.name.isNotEmpty ? dish.name : context.tr('Untitled dish'),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.nunito(
-                fontSize: 27,
-                fontWeight: FontWeight.w800,
+              style: AppTextStyles.sectionHeader.copyWith(
                 height: 1.08,
                 color: colors.textPrimary,
               ),
             ),
+            const SizedBox(height: AppDimensions.paddingM),
+            _StatsRow(dish: dish),
             if (dish.description.trim().isNotEmpty) ...<Widget>[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppDimensions.paddingM),
               Text(
                 dish.description.trim(),
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.nunito(
-                  fontSize: 14,
+                style: AppTextStyles.bodyLarge.copyWith(
                   height: 1.42,
-                  color: colors.textSecondary,
+                  color: colors.textMuted,
                 ),
               ),
             ],
-            const SizedBox(height: 16),
-            _TagChips(dish: dish),
-            const SizedBox(height: 18),
-            _StatsRow(dish: dish),
-            const SizedBox(height: 24),
-            if (shoppingIngredients.isNotEmpty) ...<Widget>[
-              TextButton.icon(
-                onPressed: isAddingIngredients
-                    ? null
-                    : () => onAddIngredients(this.dish, shoppingIngredients),
-                style: TextButton.styleFrom(
-                  foregroundColor: colors.primary,
-                  padding: EdgeInsets.zero,
-                  visualDensity: VisualDensity.compact,
-                ),
-                icon: isAddingIngredients
-                    ? const SizedBox.square(
-                        dimension: 17,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Icon(
-                        groceryListLocked
-                            ? Icons.lock_outline_rounded
-                            : Icons.add_rounded,
-                        size: 21,
-                      ),
-                label: Text(
-                  context.tr(
-                    groceryListLocked
-                        ? 'Grocery list · Premium'
-                        : 'Add ingredients to the grocery list',
-                  ),
-                  style: GoogleFonts.nunito(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-            ],
+            const SizedBox(height: AppDimensions.paddingM),
             _Tabs(activeTab: activeTab, onChanged: onTabChanged),
-            _TabPanel(
-              child: activeTab == _RecipeDetailTab.ingredients
-                  ? _IngredientsContent(rows: ingredientRows)
-                  : _InstructionsContent(steps: dish.steps),
-            ),
+            const SizedBox(height: AppDimensions.paddingS),
+            if (activeTab == _RecipeDetailTab.ingredients) ...<Widget>[
+              if (ingredientRows.isNotEmpty || shoppingIngredients.isNotEmpty)
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppDimensions.paddingS,
+                    runSpacing: AppDimensions.paddingXS,
+                    children: <Widget>[
+                      if (ingredientRows.isNotEmpty)
+                        Text(
+                          context.copy.count(
+                            'ingredients',
+                            ingredientRows.length,
+                          ),
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            color: colors.textMuted,
+                          ),
+                        ),
+                      if (shoppingIngredients.isNotEmpty)
+                        _ShoppingListButton(
+                          isLocked: groceryListLocked,
+                          isLoading: isAddingIngredients,
+                          onPressed: () =>
+                              onAddIngredients(this.dish, shoppingIngredients),
+                        ),
+                    ],
+                  ),
+                ),
+              _IngredientsContent(rows: ingredientRows),
+            ] else
+              _InstructionsContent(steps: dish.steps),
           ],
         ),
       ),
@@ -345,61 +334,90 @@ class _RecipeContent extends StatelessWidget {
   }
 }
 
-class _TagChips extends StatelessWidget {
-  const _TagChips({required this.dish});
+class _ShoppingListButton extends StatelessWidget {
+  const _ShoppingListButton({
+    required this.isLocked,
+    required this.isLoading,
+    required this.onPressed,
+  });
 
-  final Dish dish;
-
-  @override
-  Widget build(BuildContext context) {
-    final List<String> tags =
-        <String>[
-              dish.cuisine,
-              dish.effort,
-              dish.type,
-              ...dish.mood,
-              ...dish.tags,
-            ]
-            .map((String item) => item.trim())
-            .where((String item) => item.isNotEmpty)
-            .toSet()
-            .take(4)
-            .toList();
-
-    if (tags.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-    return Wrap(
-      spacing: 8,
-      runSpacing: 6,
-      children: tags.map((String tag) => _TagChip(label: tag)).toList(),
-    );
-  }
-}
-
-class _TagChip extends StatelessWidget {
-  const _TagChip({required this.label});
-
-  final String label;
+  final bool isLocked;
+  final bool isLoading;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final FoodMatchThemeColors colors = context.fmColors;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      decoration: BoxDecoration(
-        color: colors.chipBackground,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.chipBorder),
-      ),
-      child: Text(
-        context.tr(label),
-        style: GoogleFonts.nunito(
-          color: colors.textSecondary,
-          fontSize: 12.5,
-          fontWeight: FontWeight.w700,
+    final colors = context.fmColors;
+    return OutlinedButton(
+      onPressed: isLoading ? null : onPressed,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: colors.textPrimary,
+        side: BorderSide(color: colors.border),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppDimensions.paddingS,
+          vertical: AppDimensions.paddingXS,
         ),
+        shape: const StadiumBorder(),
+        textStyle: AppTextStyles.bodyMedium.copyWith(
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: AppDimensions.paddingXS,
+        runSpacing: AppDimensions.paddingXS,
+        children: <Widget>[
+          if (isLoading)
+            const SizedBox.square(
+              dimension: AppDimensions.iconSizeS,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          else
+            const Icon(
+              Icons.shopping_cart_outlined,
+              size: AppDimensions.iconSizeS,
+            ),
+          Text(
+            context.tr(
+              isLocked ? 'Grocery list' : 'Add ingredients to the grocery list',
+            ),
+            textAlign: TextAlign.center,
+          ),
+          if (isLocked)
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.primarySoft,
+                borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppDimensions.paddingS,
+                  vertical: AppDimensions.paddingXS,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(
+                      Icons.lock_outline_rounded,
+                      size: 12,
+                      color: colors.textPrimary,
+                    ),
+                    const SizedBox(width: AppDimensions.paddingXS),
+                    Flexible(
+                      child: Text(
+                        context.tr('Premium'),
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -412,40 +430,25 @@ class _StatsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final FoodMatchThemeColors colors = context.fmColors;
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 15),
-      decoration: BoxDecoration(
-        color: colors.metadataPillBackground,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: colors.border),
-      ),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: _StatItem(
-              icon: Icons.schedule,
-              label: dish.totalTimeDisplay.isEmpty
-                  ? context.tr('— min')
-                  : context.copy.duration(dish.totalTimeDisplay),
-            ),
-          ),
-          _VerticalDivider(color: colors.chipBorder),
-          Expanded(
-            child: _StatItem(
-              icon: Icons.groups_outlined,
-              label: context.copy.servings(dish.servings),
-            ),
-          ),
-          _VerticalDivider(color: colors.chipBorder),
-          Expanded(
-            child: _StatItem(
-              icon: Icons.local_fire_department_outlined,
-              label: _formatCalories(dish),
-            ),
-          ),
-        ],
-      ),
+    return Wrap(
+      spacing: AppDimensions.paddingM,
+      runSpacing: AppDimensions.paddingS,
+      children: <Widget>[
+        _StatItem(
+          icon: Icons.schedule,
+          label: dish.totalTimeDisplay.isEmpty
+              ? context.tr('— min')
+              : context.copy.duration(dish.totalTimeDisplay),
+        ),
+        _StatItem(
+          icon: Icons.people_outline,
+          label: context.copy.servings(dish.servings),
+        ),
+        _StatItem(
+          icon: Icons.local_fire_department_outlined,
+          label: _formatCalories(dish),
+        ),
+      ],
     );
   }
 
@@ -482,36 +485,21 @@ class _StatItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final FoodMatchThemeColors colors = context.fmColors;
     return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Icon(icon, size: 17, color: colors.metadataIcon),
-        const SizedBox(width: 5),
+        Icon(icon, size: AppDimensions.iconSizeS, color: colors.metadataIcon),
+        const SizedBox(width: AppDimensions.paddingXS),
         Flexible(
           child: Text(
-            context.tr(label),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.nunito(
-              fontSize: 14,
+            label,
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: colors.textSecondary,
               fontWeight: FontWeight.w700,
-              color: colors.textPrimary,
             ),
           ),
         ),
       ],
     );
-  }
-}
-
-class _VerticalDivider extends StatelessWidget {
-  const _VerticalDivider({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(width: 1, height: 28, color: color);
   }
 }
 
@@ -523,15 +511,15 @@ class _Tabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
+    return Wrap(
+      spacing: AppDimensions.paddingS,
+      runSpacing: AppDimensions.paddingS,
       children: <Widget>[
         _TabButton(
           title: AppStrings.ingredients,
           isActive: activeTab == _RecipeDetailTab.ingredients,
           onTap: () => onChanged(_RecipeDetailTab.ingredients),
         ),
-        const SizedBox(width: 6),
         _TabButton(
           title: 'Instructions',
           isActive: activeTab == _RecipeDetailTab.instructions,
@@ -556,45 +544,44 @@ class _TabButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final FoodMatchThemeColors colors = context.fmColors;
-    return Material(
-      color: isActive ? colors.buttonPrimaryBackground : colors.cardElevated,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(19)),
-      child: InkWell(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(19)),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
-          child: Text(
-            context.tr(title),
-            style: GoogleFonts.nunito(
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              color: isActive ? colors.buttonPrimaryText : colors.textPrimary,
+    final borderRadius = BorderRadius.circular(AppDimensions.radiusM);
+    return Semantics(
+      button: true,
+      selected: isActive,
+      child: Material(
+        color: isActive
+            ? colors.buttonPrimaryBackground
+            : colors.chipBackground,
+        borderRadius: borderRadius,
+        child: InkWell(
+          borderRadius: borderRadius,
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: kMinInteractiveDimension,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppDimensions.paddingM,
+                vertical: AppDimensions.paddingS,
+              ),
+              child: Align(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Text(
+                  context.tr(title),
+                  style: AppTextStyles.button.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: isActive
+                        ? colors.buttonPrimaryText
+                        : colors.textPrimary,
+                  ),
+                ),
+              ),
             ),
           ),
         ),
       ),
-    );
-  }
-}
-
-class _TabPanel extends StatelessWidget {
-  const _TabPanel({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final FoodMatchThemeColors colors = context.fmColors;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-      decoration: BoxDecoration(
-        color: colors.card,
-        border: Border(top: BorderSide(color: colors.divider)),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
-      ),
-      child: child,
     );
   }
 }
@@ -654,10 +641,9 @@ class _IngredientText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final FoodMatchThemeColors colors = context.fmColors;
-    final TextStyle baseStyle = GoogleFonts.nunito(
-      fontSize: 14.5,
+    final TextStyle baseStyle = AppTextStyles.bodyLarge.copyWith(
       height: 1.35,
-      color: colors.textPrimary,
+      color: colors.textSecondary,
     );
     final IngredientDisplayParts parts = splitIngredientDisplay(
       row.displayText,
@@ -668,18 +654,15 @@ class _IngredientText extends StatelessWidget {
           if (parts.hasQuantityPrefix && parts.measurement.isNotEmpty)
             TextSpan(
               text: parts.measurement,
-              style: baseStyle.copyWith(fontWeight: FontWeight.w700),
+              style: baseStyle.copyWith(
+                color: colors.textPrimary,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           if (parts.hasQuantityPrefix && parts.name.isNotEmpty)
-            TextSpan(
-              text: ' ${parts.name}',
-              style: baseStyle.copyWith(fontWeight: FontWeight.w400),
-            ),
+            TextSpan(text: ' ${parts.name}', style: baseStyle),
           if (!parts.hasQuantityPrefix)
-            TextSpan(
-              text: parts.original,
-              style: baseStyle.copyWith(fontWeight: FontWeight.w400),
-            ),
+            TextSpan(text: parts.original, style: baseStyle),
         ],
       ),
       textAlign: TextAlign.start,
