@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/animations/app_motion.dart';
 import '../../../../core/theme/notification_theme.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/theme_extensions.dart';
 import '../../../../core/utils/food_match_notifications.dart';
 import '../../../../core/widgets/app_pending_overlay.dart';
@@ -50,9 +51,6 @@ class PreSwipeFilterScreen extends StatefulWidget {
 }
 
 class _PreSwipeFilterScreenState extends State<PreSwipeFilterScreen> {
-  static const double _chipRadius = 15;
-  static const double _chipFontSize = 17;
-
   int _flowGeneration = 0;
   int _step = 1;
   bool _isResolvingInitialFilterEntry = true;
@@ -358,20 +356,53 @@ class _PreSwipeFilterScreenState extends State<PreSwipeFilterScreen> {
       backgroundColor: context.fmColors.background,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(AppDimensions.paddingM),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: <Widget>[
-                  Text(
-                    context.tr('Step {current} of {total}', {
-                      'current': _step,
-                      'total': 3,
-                    }),
-                    style: GoogleFonts.nunito(fontSize: 16),
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      key: const ValueKey('filter-step-progress'),
+                      label: context.tr('Step {current} of {total}', {
+                        'current': _step,
+                        'total': 3,
+                      }),
+                      child: ExcludeSemantics(
+                        child: Row(
+                          children: List.generate(
+                            3,
+                            (index) => Expanded(
+                              child: Padding(
+                                padding: EdgeInsets.only(
+                                  right: index == 2
+                                      ? 0
+                                      : AppDimensions.paddingS,
+                                ),
+                                child: AnimatedContainer(
+                                  duration: AppMotion.durationFor(
+                                    context,
+                                    AppMotion.fast,
+                                  ),
+                                  height: AppDimensions.paddingXS,
+                                  decoration: BoxDecoration(
+                                    color: index < _step
+                                        ? context.fmColors.primary
+                                        : context.fmColors.divider,
+                                    borderRadius: BorderRadius.circular(
+                                      AppDimensions.radiusS,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
+                  const SizedBox(width: AppDimensions.paddingM),
                   IconButton(
                     onPressed: _loading
                         ? null
@@ -384,21 +415,7 @@ class _PreSwipeFilterScreenState extends State<PreSwipeFilterScreen> {
                   ),
                 ],
               ),
-              Text(
-                context.tr(_title),
-                style: AppTextStyles.pageTitle.copyWith(
-                  color: context.fmColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                context.tr(_subtitle),
-                style: GoogleFonts.nunito(
-                  fontSize: 18,
-                  color: context.fmColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppDimensions.paddingS),
               Expanded(
                 child: PageTransitionSwitcher(
                   duration: AppMotion.durationFor(context, AppMotion.normal),
@@ -425,16 +442,11 @@ class _PreSwipeFilterScreenState extends State<PreSwipeFilterScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppDimensions.paddingS),
               Consumer<CoupleProvider>(
                 builder:
                     (BuildContext context, CoupleProvider coupleProvider, _) {
                       return _FilterBottomPanel(
-                        dishRegisters: _dishRegisters.toList(),
-                        includeCustomDishesFirst: _includeCustomDishesFirst,
-                        cuisines: _cuisines.toList(),
-                        diet: _diet.toList(),
-                        exclusions: _blocked.toList(),
                         availability: context
                             .read<PreSwipeProvider>()
                             .buildAvailabilitySummary(
@@ -562,6 +574,7 @@ class _PreSwipeFilterScreenState extends State<PreSwipeFilterScreen> {
       return _buildTopAlignedScrollable(
         _buildChipGrid(
           options: _cuisineOptions,
+          showIcons: false,
           selected: _cuisines,
           onTap: _toggleCuisine,
           chipStates: context.read<PreSwipeProvider>().buildCuisineChipStates(
@@ -589,9 +602,79 @@ class _PreSwipeFilterScreenState extends State<PreSwipeFilterScreen> {
   }
 
   Widget _buildTopAlignedScrollable(Widget child) {
+    final summary = <String>[
+      if (_includeCustomDishesFirst)
+        context.tr('Your custom dishes')
+      else
+        ..._dishRegisters.map((value) => context.tr(_displayLabel(value))),
+      if (_step == 3)
+        ..._cuisines.map((value) => context.tr(_displayLabel(value))),
+    ].join(' · ');
     return SizedBox.expand(
       child: SingleChildScrollView(
-        child: Align(alignment: Alignment.topLeft, child: child),
+        key: ValueKey('filter-content-$_step'),
+        padding: const EdgeInsets.only(bottom: AppDimensions.paddingM),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              context.tr(_title),
+              style: AppTextStyles.pageTitle.copyWith(
+                color: context.fmColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: AppDimensions.paddingS),
+            Text(
+              context.tr(_subtitle),
+              style: AppTextStyles.bodyLarge.copyWith(
+                color: context.fmColors.textSecondary,
+                height: 1.35,
+              ),
+            ),
+            const SizedBox(height: AppDimensions.paddingL),
+            if (_step > 1 && summary.isNotEmpty) ...[
+              Tooltip(
+                message: summary,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppDimensions.paddingM,
+                    vertical: AppDimensions.paddingS,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(
+                      AppDimensions.radiusButton,
+                    ),
+                    border: Border.all(color: context.fmColors.border),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.adjust,
+                        size: AppDimensions.iconSizeS,
+                        color: context.fmColors.primary,
+                      ),
+                      const SizedBox(width: AppDimensions.paddingS),
+                      Flexible(
+                        child: Text(
+                          summary,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            color: context.fmColors.textSecondary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppDimensions.paddingM),
+            ],
+            child,
+          ],
+        ),
       ),
     );
   }
@@ -601,6 +684,7 @@ class _PreSwipeFilterScreenState extends State<PreSwipeFilterScreen> {
     required Set<String> selected,
     required void Function(String) onTap,
     bool anyWhenEmpty = false,
+    bool showIcons = true,
     List<FilterChipState> chipStates = const <FilterChipState>[],
   }) {
     return Wrap(
@@ -625,7 +709,8 @@ class _PreSwipeFilterScreenState extends State<PreSwipeFilterScreen> {
           option: option,
           label: _chipLabel(option),
           assetPath: assetPath,
-          assetExists: _hasFilterIconAsset(assetPath),
+          assetExists: showIcons ? _hasFilterIconAsset(assetPath) : null,
+          showIcon: showIcons,
           selected: isSelected,
           enabled: isEnabled,
           highlighted: highlighted,
@@ -1510,11 +1595,13 @@ class _FilterOptionChip extends StatelessWidget {
     required this.highlighted,
     required this.onTap,
     this.onDisabledTap,
+    this.showIcon = true,
   });
 
+  final bool showIcon;
   final String option;
   final String assetPath;
-  final Future<bool> assetExists;
+  final Future<bool>? assetExists;
   final String label;
   final bool selected;
   final bool enabled;
@@ -1532,7 +1619,7 @@ class _FilterOptionChip extends StatelessWidget {
         ? context.fmColors.success
         : context.fmColors.border;
     final Color textColor = selected
-        ? context.fmColors.primary
+        ? context.fmColors.buttonPrimaryText
         : enabled
         ? context.fmColors.textPrimary
         : context.fmColors.textMuted;
@@ -1540,30 +1627,32 @@ class _FilterOptionChip extends StatelessWidget {
     return FoodMatchRipple(
       onTap: enabled ? onTap : onDisabledTap,
       enabled: enabled || onDisabledTap != null,
-      borderRadius: BorderRadius.circular(
-        _PreSwipeFilterScreenState._chipRadius,
-      ),
+      borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
       rippleColor: context.fmColors.neutralRipple,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 140),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        constraints: const BoxConstraints(
+          minHeight: AppDimensions.buttonHeight,
+        ),
+        duration: AppMotion.durationFor(context, AppMotion.fast),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppDimensions.paddingM,
+          vertical: AppDimensions.paddingS,
+        ),
         decoration: BoxDecoration(
           color: selected
-              ? context.fmColors.primarySoft
+              ? context.fmColors.primary
               : enabled
               ? context.fmColors.chipBackground
               : context.fmColors.cardElevated,
-          borderRadius: BorderRadius.circular(
-            _PreSwipeFilterScreenState._chipRadius,
-          ),
-          border: Border.all(color: borderColor, width: selected ? 2 : 1),
+          borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
+          border: Border.all(color: borderColor),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             if (selected)
-              Icon(Icons.check, size: 18, color: context.fmColors.primary)
-            else
+              Icon(Icons.check, size: AppDimensions.iconSizeS, color: textColor)
+            else if (showIcon)
               FutureBuilder<bool>(
                 future: assetExists,
                 builder: (BuildContext context, AsyncSnapshot<bool> snapshot) {
@@ -1571,8 +1660,8 @@ class _FilterOptionChip extends StatelessWidget {
                   if (showSvg) {
                     return SvgPicture.asset(
                       assetPath,
-                      width: 18,
-                      height: 18,
+                      width: AppDimensions.iconSizeS,
+                      height: AppDimensions.iconSizeS,
                       colorFilter: ColorFilter.mode(
                         enabled
                             ? context.fmColors.textSecondary
@@ -1581,7 +1670,7 @@ class _FilterOptionChip extends StatelessWidget {
                       ),
                       placeholderBuilder: (_) => Icon(
                         Icons.restaurant_menu,
-                        size: 18,
+                        size: AppDimensions.iconSizeS,
                         color: enabled
                             ? context.fmColors.textSecondary
                             : context.fmColors.textMuted,
@@ -1591,20 +1680,22 @@ class _FilterOptionChip extends StatelessWidget {
 
                   return Icon(
                     Icons.restaurant_menu,
-                    size: 18,
+                    size: AppDimensions.iconSizeS,
                     color: enabled
                         ? context.fmColors.textSecondary
                         : context.fmColors.textMuted,
                   );
                 },
               ),
-            const SizedBox(width: 8),
-            Text(
-              context.tr(label),
-              style: GoogleFonts.nunito(
-                fontSize: _PreSwipeFilterScreenState._chipFontSize,
-                color: textColor,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+            if (selected || showIcon)
+              const SizedBox(width: AppDimensions.paddingS),
+            Flexible(
+              child: Text(
+                context.tr(label),
+                style: AppTextStyles.bodyLarge.copyWith(
+                  color: textColor,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                ),
               ),
             ),
           ],
@@ -1616,11 +1707,6 @@ class _FilterOptionChip extends StatelessWidget {
 
 class _FilterBottomPanel extends StatelessWidget {
   const _FilterBottomPanel({
-    required this.dishRegisters,
-    required this.includeCustomDishesFirst,
-    required this.cuisines,
-    required this.diet,
-    required this.exclusions,
     required this.availability,
     required this.isLoading,
     required this.canGoBack,
@@ -1629,11 +1715,6 @@ class _FilterBottomPanel extends StatelessWidget {
     required this.onContinue,
   });
 
-  final List<String> dishRegisters;
-  final bool includeCustomDishesFirst;
-  final List<String> cuisines;
-  final List<String> diet;
-  final List<String> exclusions;
   final FilterAvailabilitySummary availability;
   final bool isLoading;
   final bool canGoBack;
@@ -1643,128 +1724,80 @@ class _FilterBottomPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.fmColors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.fmColors.border),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  '🎯 ${_summaryChoiceText(context)}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.nunito(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w400,
-                    color: context.fmColors.textPrimary,
-                  ),
-                ),
+    final colors = context.fmColors;
+    return Row(
+      key: const ValueKey('filter-actions'),
+      children: [
+        Expanded(
+          child: OutlinedButton(
+            onPressed: canGoBack && !isLoading ? onBack : null,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: colors.primary,
+              disabledForegroundColor: colors.textMuted,
+              side: BorderSide(
+                color: canGoBack && !isLoading ? colors.primary : colors.border,
               ),
-              const SizedBox(width: 12),
-              Text(
-                '⚡ ${context.copy.count('dishes', availability.availableCount)}',
-                style: GoogleFonts.nunito(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: context.fmColors.primary,
-                ),
+              minimumSize: const Size(0, AppDimensions.buttonHeight),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppDimensions.paddingS,
+                vertical: AppDimensions.paddingM,
               ),
-            ],
-          ),
-          if (isLoading) ...<Widget>[
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                context.tr('Finding your perfect dinner...'),
-                style: GoogleFonts.nunito(fontSize: 13),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
               ),
             ),
-          ],
-          const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(99),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween<double>(end: availability.progress),
-              duration: const Duration(milliseconds: 220),
-              builder: (BuildContext context, double value, _) =>
-                  LinearProgressIndicator(
-                    minHeight: 10,
-                    value: value,
-                    backgroundColor: context.fmColors.divider,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      context.fmColors.primary,
-                    ),
-                  ),
+            child: Text(context.tr('Back'), textAlign: TextAlign.center),
+          ),
+        ),
+        const SizedBox(width: AppDimensions.paddingS),
+        Expanded(
+          flex: 2,
+          child: ElevatedButton(
+            key: const ValueKey('filter-continue'),
+            onPressed: isLoading ? null : onContinue,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: colors.buttonPrimaryBackground,
+              foregroundColor: colors.buttonPrimaryText,
+              minimumSize: const Size(0, AppDimensions.buttonHeight),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppDimensions.paddingS,
+                vertical: AppDimensions.paddingM,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: canGoBack ? onBack : null,
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(36),
+            child: isLoading
+                ? Semantics(
+                    label: context.tr('Finding your perfect dinner...'),
+                    child: SizedBox(
+                      width: AppDimensions.iconSizeS,
+                      height: AppDimensions.iconSizeS,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: colors.textMuted,
+                      ),
                     ),
+                  )
+                : Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppDimensions.paddingXS,
+                    children: [
+                      Text(context.tr(primaryLabel)),
+                      Text(
+                        '· ${context.copy.count('dishes', availability.availableCount)}',
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: colors.buttonPrimaryText,
+                        ),
+                      ),
+                    ],
                   ),
-                  child: Text(context.tr('Back')),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: onContinue,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: context.fmColors.buttonPrimaryBackground,
-                    foregroundColor: context.fmColors.buttonPrimaryText,
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(36),
-                    ),
-                  ),
-                  child: Text(context.tr(primaryLabel)),
-                ),
-              ),
-            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
-
-  String _summaryChoiceText(BuildContext context) {
-    final List<String> values = <String>[
-      if (includeCustomDishesFirst)
-        'Your custom dishes'
-      else
-        ...dishRegisters.map(_mealFormatLabel),
-      ...cuisines.map(formatOptionLabel),
-      ...diet.map(formatOptionLabel),
-      ...exclusions.map(formatOptionLabel),
-    ];
-    return values.isEmpty
-        ? context.tr('Any cuisine')
-        : values.map(context.tr).join(', ');
-  }
-
-  String _mealFormatLabel(String value) => switch (value) {
-    'everyday_staple' => 'Daily meal',
-    'home_classic' => 'Homestyle dish',
-    'celebration' => 'Celebration menu',
-    'restaurant_style' => 'Restaurant style',
-    _ => formatOptionLabel(value),
-  };
 }
 
 class _EmptyPoolScreen extends StatelessWidget {
