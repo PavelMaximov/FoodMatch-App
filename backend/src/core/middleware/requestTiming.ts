@@ -1,3 +1,4 @@
+import { requestMetrics, RequestMetrics } from '../../shared/db/requestMetrics';
 import { NextFunction, Response } from 'express';
 import { AuthRequest } from './authMiddleware';
 
@@ -12,12 +13,13 @@ function slowThresholdFor(path: string): number {
 }
 
 export function requestTiming(req: AuthRequest, res: Response, next: NextFunction): void {
-  if (process.env.NODE_ENV === 'production') {
+  if (process.env.NODE_ENV === 'production' && process.env.PERFORMANCE_TRACE !== '1') {
     next();
     return;
   }
 
   const startedAt = process.hrtime.bigint();
+  const metrics: RequestMetrics = { queries: 0, databaseMs: 0, authMs: 0 };
 
   res.on('finish', () => {
     if (!req.originalUrl.startsWith('/api')) return;
@@ -28,8 +30,8 @@ export function requestTiming(req: AuthRequest, res: Response, next: NextFunctio
     const user = req.userId ? ` user=${req.userId}` : '';
     const marker = isSlow ? '[API:SLOW]' : '[API]';
 
-    console.log(`${marker} ${req.method} ${req.originalUrl} ${res.statusCode} ${durationMs}ms${user}`);
+    console.log(`${marker} ${req.method} ${req.originalUrl} ${res.statusCode} ${durationMs}ms${user} authMs=${Math.round(metrics.authMs)} dbMs=${Math.round(metrics.databaseMs)} queries=${metrics.queries}`);
   });
 
-  next();
+  requestMetrics.run(metrics, next);
 }

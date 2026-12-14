@@ -19,6 +19,16 @@ export async function pairDecision(user: string, input: Action) {
         // current subscription, membership or a deleted source session.
         const saved = await queryPostgres('select * from final_swipe_rounds where original_session_id=$1 and $2=any(member_ids) and ($3::uuid is null or id=$3) order by created_at desc limit 1', [input.sessionId, user, (!input.action || input.action === 'vote') ? input.roundId ?? null : null]);
         let persisted = saved.rows[0];
+        // A normal poll is a read. Acquire locks only when it can finish a
+        // round after partner departure; then re-read under the existing locks.
+        if (!input.action && persisted?.state.status === 'voting') {
+            const state = persisted.state as Decision;
+            const live = await domainRepositories.coupleSessions.findById(input.sessionId);
+            const remaining = live ? state.members.filter(id => live.memberIds.includes(id)) : state.members;
+            const required = remaining.length ? remaining : state.members;
+            const canFinish = required.every(member => state.dishIds.every(id => typeof state.votes[member]?.[id] === 'boolean'));
+            if (!canFinish) return { decision: decisionView(state, user), access: {feature:'final_swipe',allowed:true,activeRound:true} };
+        }
         if (((!input.action && persisted?.state.status === 'voting') || input.action === 'vote') && persisted) {
             await queryPostgres('select id from couple_sessions where id=$1 for update', [input.sessionId]);
             const locked = await queryPostgres('select * from final_swipe_rounds where id=$1 for update', [persisted.id]);
@@ -59,7 +69,11 @@ export async function pairDecision(user: string, input: Action) {
             await queryPostgres('update final_swipe_rounds set state=$2,updated_at=now() where id=$1', [state.id, JSON.stringify(state)]);
             return { decision: decisionView(state, user) };
         }
-        const session = await lockActivePair(user, { sessionId: input.sessionId });
+        const session = input.action
+            ? await lockActivePair(user, { sessionId: input.sessionId })
+            : await domainRepositories.coupleSessions.findActiveForUser(user);
+        if (!session || session.id !== input.sessionId)
+            throw new AppError('This pair session is no longer active.', 409, 'PAIR_SESSION_CHANGED');
         if (session.memberIds.length !== 2)
             throw new AppError('Both partners must be in the session.', 409, 'PAIR_REQUIRED');
         const generation = session.preparedDeckGeneration;
@@ -74,7 +88,7 @@ export async function pairDecision(user: string, input: Action) {
         if (persisted?.state.status === 'voting' && input.action === 'start') {
             return { decision: decisionView(persisted.state, user), access: { feature: 'final_swipe', allowed: true, activeRound: true } };
         }
-        const access = input.action === 'random' ? { feature: 'final_swipe', allowed: false, activeRound: false } : await finalSwipeAccess(session.memberIds);
+        const access = !input.action ? await finalSwipeAccess(session.memberIds) : undefined;
         if (!input.action)
             return { decision: decisionView(state, user), access };
         // A replay or a simultaneous partner action observes the committed choice.
@@ -90,8 +104,9 @@ export async function pairDecision(user: string, input: Action) {
                 throw new AppError('Keep swiping together to find matches first.', 409, 'NO_PAIR_MATCHES');
             let source: 'premium' | 'rewarded' = 'premium';
             let rewardId: string | undefined;
+            let pairKey: string | undefined;
             if (input.action === 'start') {
-                await lockPairQuota(session.memberIds);
+                pairKey = await lockPairQuota(session.memberIds);
                 const gate = await finalSwipeAccess(session.memberIds);
                 if (!gate.allowed)
                     throw new AppError('Final Swipe requires Premium or a rewarded unlock.', 403, 'FINAL_SWIPE_REQUIRED', { feature: 'final_swipe' });
@@ -103,8 +118,8 @@ export async function pairDecision(user: string, input: Action) {
             if (state.status === 'selected')
                 state.winnerId = choose(ids, previous);
             if (input.action === 'start') {
-                await queryPostgres('update final_swipe_rounds set session_id=null where session_id=$1 and pair_key<>$2', [session.id, await lockPairQuota(session.memberIds)]);
-                await queryPostgres('insert into final_swipe_rounds(id,session_id,original_session_id,pair_key,member_ids,state,access_source) values($1,$2,$2,$3,$4,$5,$6)', [state.id, session.id, await lockPairQuota(session.memberIds), session.memberIds, JSON.stringify(state), source]);
+                await queryPostgres('update final_swipe_rounds set session_id=null where session_id=$1 and pair_key<>$2', [session.id, pairKey]);
+                await queryPostgres('insert into final_swipe_rounds(id,session_id,original_session_id,pair_key,member_ids,state,access_source) values($1,$2,$2,$3,$4,$5,$6)', [state.id, session.id, pairKey, session.memberIds, JSON.stringify(state), source]);
                 if (source === 'rewarded')
                     await queryPostgres('update final_swipe_rewards set consumed_round_id=$2 where id=$1 and consumed_round_id is null', [rewardId, state.id]);
             }

@@ -109,6 +109,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
                 ),
               if (isSoloMode)
                 PairDecisionActions(
+                  initialDishes: matches.map((item) => item.dish).toList(),
                   key: ValueKey(
                     'solo:$currentUserId:${matches.isEmpty ? 'empty' : matches.first.sessionId}',
                   ),
@@ -121,7 +122,8 @@ class _MatchesScreenState extends State<MatchesScreen> {
                 ),
               if (!isSoloMode && currentCouple != null)
                 PairDecisionActions(
-                  key: ValueKey(currentCouple.id),
+                  initialDishes: matches.map((item) => item.dish).toList(),
+                  key: ValueKey('$currentUserId:${currentCouple.id}'),
                   sessionId: currentCouple.id,
                   hasMatches: matches.isNotEmpty,
                   partnerName: partnerName,

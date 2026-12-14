@@ -81,6 +81,8 @@ class SwipeProvider extends ChangeNotifier {
   Dish? _lastSwipedDish;
   int? _lastSwipedIndex;
   String? _lastSwipedDirection;
+  String? _lastPairedSwipeId;
+  String? _lastPairedSessionId;
   Set<String> _seenDishIds = <String>{};
 
   Dish? get currentDish =>
@@ -91,7 +93,8 @@ class SwipeProvider extends ChangeNotifier {
   bool get canUndo =>
       _lastSwipedDish != null && _lastSwipedIndex != null &&
       !_undoInProgress &&
-      ((isSoloMode && activeSoloSessionId != null) || !_isSendingSwipe);
+      ((isSoloMode && activeSoloSessionId != null) ||
+       (!_isSendingSwipe && (isSoloMode || (_lastPairedSwipeId != null && _lastPairedSessionId != null))));
   bool get hasPreparedDeck => _hasPreparedDeck;
   int get deckVersion => _deckVersion;
   PreparedDeckMeta? get preparedDeckMeta => _preparedDeckMeta;
@@ -153,6 +156,8 @@ class SwipeProvider extends ChangeNotifier {
     _lastSwipedDish = null;
     _lastSwipedIndex = null;
     _lastSwipedDirection = null;
+    _lastPairedSwipeId = null;
+    _lastPairedSessionId = null;
     _seenDishIds = <String>{};
     if (isSoloMode) {
       _soloRemainingCount = 0;
@@ -187,6 +192,8 @@ class SwipeProvider extends ChangeNotifier {
     _lastSwipedDish = null;
     _lastSwipedIndex = null;
     _lastSwipedDirection = null;
+    _lastPairedSwipeId = null;
+    _lastPairedSessionId = null;
     _sentSwipeDishIds.clear();
     _cancelPendingSwipes();
     error = deck.isEmpty ? AppStrings.noDishesAvailable : null;
@@ -232,6 +239,8 @@ class SwipeProvider extends ChangeNotifier {
     _lastSwipedDish = null;
     _lastSwipedIndex = null;
     _lastSwipedDirection = null;
+    _lastPairedSwipeId = null;
+    _lastPairedSessionId = null;
     _seenDishIds = <String>{};
     _sentSwipeDishIds.clear();
     _cancelPendingSwipes();
@@ -650,6 +659,8 @@ class SwipeProvider extends ChangeNotifier {
     _lastSwipedDish = null;
     _lastSwipedIndex = null;
     _lastSwipedDirection = null;
+    _lastPairedSwipeId = null;
+    _lastPairedSessionId = null;
     error = null;
     _deckVersion++;
     notifyListeners();
@@ -704,6 +715,8 @@ class SwipeProvider extends ChangeNotifier {
     _lastSwipedDish = null;
     _lastSwipedIndex = null;
     _lastSwipedDirection = null;
+    _lastPairedSwipeId = null;
+    _lastPairedSessionId = null;
     _sentSwipeDishIds.clear();
     _cancelPendingSwipes();
     isLoading = false;
@@ -919,6 +932,8 @@ class SwipeProvider extends ChangeNotifier {
         _lastSwipedDish = null;
         _lastSwipedIndex = null;
         _lastSwipedDirection = null;
+        _lastPairedSwipeId = null;
+        _lastPairedSessionId = null;
         error = _mapSwipeError(e);
         notifyListeners();
         return null;
@@ -932,6 +947,13 @@ class SwipeProvider extends ChangeNotifier {
       _lastSwipedDish = dish;
       _lastSwipedIndex = index;
       _lastSwipedDirection = direction;
+      if (!isSoloMode) {
+        final raw = result is Map ? result['swipe'] : null;
+        _lastPairedSwipeId = raw is Map ? raw['id']?.toString() : null;
+        _lastPairedSessionId = raw is Map
+            ? raw['coupleId']?.toString() ?? _badgeController?.sessionId
+            : null;
+      }
     }
     _sentSwipeDishIds.add(dish.id);
     if (isSoloMode && direction == 'like' && result is Map<String, dynamic> &&
@@ -1094,6 +1116,8 @@ class SwipeProvider extends ChangeNotifier {
           _lastSwipedDish = null;
           _lastSwipedIndex = null;
           _lastSwipedDirection = null;
+          _lastPairedSwipeId = null;
+          _lastPairedSessionId = null;
         } else {
           _applySoloSession(session);
         }
@@ -1130,15 +1154,98 @@ class SwipeProvider extends ChangeNotifier {
       }
       return;
     }
-    currentIndex = _lastSwipedIndex!;
-    if (_lastSwipedDish != null) {
-      _sentSwipeDishIds.remove(_lastSwipedDish!.id);
+    if (!isSoloMode) {
+      await _undoPaired();
+      return;
     }
+    currentIndex = _lastSwipedIndex!;
+    _sentSwipeDishIds.remove(_lastSwipedDish!.id);
     _lastSwipedDish = null;
     _lastSwipedIndex = null;
     _lastSwipedDirection = null;
-    AppLogger.info('SwipeProvider: undo swipe, back to index $currentIndex');
     notifyListeners();
+  }
+
+  Future<void> _undoPaired() async {
+    final sessionId = _lastPairedSessionId;
+    final swipeId = _lastPairedSwipeId;
+    final dish = _lastSwipedDish;
+    final restoredIndex = _lastSwipedIndex;
+    if (sessionId == null ||
+        swipeId == null ||
+        dish == null ||
+        restoredIndex == null)
+      return;
+    final epoch = _swipeEpoch;
+    final userId = _activeUserId;
+    final currentDeck = deck;
+    final previousIndex = currentIndex;
+    bool isCurrent() =>
+        epoch == _swipeEpoch &&
+        userId == _activeUserId &&
+        !isSoloMode &&
+        identical(deck, currentDeck) &&
+        _lastPairedSessionId == sessionId;
+    currentIndex = restoredIndex;
+    error = null;
+    _undoInProgress = true;
+    _isSendingSwipe = true;
+    notifyListeners();
+    try {
+      final data = await _swipeRepository.undoPairedSwipe(
+        sessionId: sessionId,
+        swipeId: swipeId,
+        dishId: dish.id,
+      );
+      if (!isCurrent()) return;
+      final undo = data is Map ? data['undo'] : null;
+      if (undo is! Map ||
+          undo['success'] != true ||
+          undo['sessionId'] != sessionId ||
+          undo['swipeId'] != swipeId ||
+          undo['restoredDishId'] != dish.id) {
+        throw const FormatException('Unexpected paired undo response.');
+      }
+      final badgeCount = _intValue(undo['badgeCount']);
+      if (badgeCount != null && userId != null) {
+        _badgeController?.applyUndoBadgeResult(
+          userId: userId,
+          mode: 'paired',
+          sessionId: sessionId,
+          badgeCount: badgeCount,
+          badgeDelta: _intValue(undo['badgeDelta']) ?? 0,
+          removedMatchId: undo['removedMatchId']?.toString(),
+          reason: 'paired_undo_response',
+        );
+        unawaited(
+          _badgeController?.requestAuthoritativeRefresh(
+                mode: 'paired',
+                sessionId: sessionId,
+                reason: 'undo_badge_reconcile',
+                removedMatchId: undo['removedMatchId']?.toString(),
+              ) ??
+              Future<void>.value(),
+        );
+      }
+      _sentSwipeDishIds.remove(dish.id);
+      _lastSwipedDish = null;
+      _lastSwipedIndex = null;
+      _lastSwipedDirection = null;
+      _lastPairedSwipeId = null;
+      _lastPairedSessionId = null;
+    } catch (e) {
+      if (!isCurrent()) return;
+      currentIndex = previousIndex;
+      error = _mapSwipeError(e);
+    } finally {
+      if (epoch == _swipeEpoch &&
+          userId == _activeUserId &&
+          identical(deck, currentDeck)) {
+        _undoInProgress = false;
+        _isSendingSwipe = _pendingSwipeCount > 0;
+        notifyListeners();
+      }
+    }
   }
 
   Future<void>? _pendingSync;

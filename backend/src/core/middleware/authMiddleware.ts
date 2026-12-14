@@ -1,3 +1,4 @@
+import { requestMetrics } from '../../shared/db/requestMetrics';
 import { NextFunction, Request, Response } from 'express';
 import { User } from '@supabase/supabase-js';
 import jwt from 'jsonwebtoken';
@@ -30,7 +31,11 @@ export async function authMiddleware(req: AuthRequest, _res: Response, next: Nex
     return;
   }
   try {
-    const authUser = await supabaseProfileService.verifyAccessToken(token);
+    const started = performance.now();
+    const metrics = requestMetrics.getStore();
+    const authUser = await supabaseProfileService.verifyAccessToken(token).finally(() => {
+      if (metrics) metrics.authMs += performance.now() - started;
+    });
     console.info(`[Auth] Supabase token verified user=${authUser.id}`);
     const profile = await supabaseProfileService.ensureProfile(authUser);
     req.userId = profile.id;

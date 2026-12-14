@@ -1,3 +1,5 @@
+import { catalogPageQuery } from './catalogPageQuery';
+import { mapCatalogDish } from '../../../infrastructure/postgres/repositories/PostgresCatalogRepositories';
 import { contentSearchText } from '../dto/dishContentTranslations';
 import { AppError } from '../../../core/errors/AppError';
 import { postgresDishes, PostgresDishRepository } from '../../../infrastructure/postgres/repositories/PostgresCatalogRepositories';
@@ -25,7 +27,15 @@ export class DishService {
    };
  }
  async listDishes(userId:string,query?:string,returnAll=false){let rows=await postgresDishes.listLightweight(userId);if(query)rows=this.filter(rows,{search:query});return rows.slice(0,returnAll?undefined:50).map(toDishDto).filter(Boolean);}
- async listDishesPage(userId:string,o:DishListOptions):Promise<PaginatedDishResult>{let rows=this.filter(await postgresDishes.listLightweight(userId),o);if(o.sort==='cookTime')rows.sort((a,b)=>(a.cookTime??0)-(b.cookTime??0)||a.name.localeCompare(b.name));const total=rows.length,items=rows.slice(o.offset,o.offset+o.limit).map(toDishDto).filter(Boolean);return{items,total,limit:o.limit,offset:o.offset,hasMore:o.offset+items.length<total};}
+ async listDishesPage(userId:string,o:DishListOptions):Promise<PaginatedDishResult>{
+   const query = catalogPageQuery(userId, o);
+   const result = await queryPostgres<{total:number;items:Record<string,unknown>[]}>(query.text, query.values);
+   const row = result.rows[0];
+   const items = (row?.items ?? []).map(item => toDishDto(mapCatalogDish({...item, steps:[]}, {logIngredients:false}))).filter(Boolean);
+   const total = Number(row?.total ?? 0);
+   return {items,total,limit:Math.min(50,Math.max(1,o.limit)),offset:o.offset,hasMore:o.offset+items.length<total};
+ }
+
  async searchDishes(userId:string,q:string){return this.listDishes(userId,q);}
  async getDishById(userId:string,id:string){const d=await postgresDishes.getByPublicId(id.trim());if(!d||!this.visible(d,userId))throw new AppError('Dish not found',404,'DISH_NOT_FOUND');return toDishDto(d);}
  async getRandomDish(userId:string){const all=await postgresDishes.list(userId);if(!all.length)throw new AppError('Dish not found',404,'DISH_NOT_FOUND');return toDishDto(all[Math.floor(Math.random()*all.length)]);}

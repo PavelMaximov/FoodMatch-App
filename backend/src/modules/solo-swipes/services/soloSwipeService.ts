@@ -175,7 +175,7 @@ export class SoloSwipeService {
   ) {
     const startedAt = Date.now(),
       s = await domainRepositories.soloSessions.findByIdForUser(id, userId),
-      dish = await postgresDishes.getByPublicId(dishId);
+      dish = await postgresDishes.getByPublicId(dishId, { details: false });
     if (!dish) throw new AppError('This dish is not available.', 404);
     const pg = await postgresDishId(dish);
     if (!s || !['active', 'completed'].includes(s.status))
@@ -218,10 +218,7 @@ export class SoloSwipeService {
       );
     if (!this.isSoloVisibleDish(dish, userId))
       throw new AppError('This dish is not available.', 404);
-    const beforeCount = (
-        await domainRepositories.matches.listForSoloSession(userId, id)
-      ).length,
-      swipe = await domainRepositories.swipes.createOnce({
+    const swipe = await domainRepositories.swipes.createOnce({
         userId,
         dishId: pg,
         mode: 'solo',
@@ -249,7 +246,7 @@ export class SoloSwipeService {
     const badgeCount = (
         await domainRepositories.matches.listForSoloSession(userId, id)
       ).length,
-      badgeDelta = badgeCount - beforeCount,
+      badgeDelta = swipe.created && swipe.swipe.direction === 'like' ? 1 : 0,
       matchCreated = swipe.swipe.direction === 'like' && badgeDelta > 0,
       alreadyMatched =
         swipe.swipe.direction === 'like' &&
@@ -264,7 +261,7 @@ export class SoloSwipeService {
       });
     if (process.env.NODE_ENV !== 'production')
       console.info(
-        `[SwipeResponse] mode=solo direction=${swipe.swipe.direction} beforeCount=${beforeCount} afterCount=${badgeCount} badgeDelta=${badgeDelta} matchCreated=${matchCreated} matchId=${matchId ?? 'none'} duration=${Date.now() - startedAt}`,
+        `[SwipeResponse] mode=solo direction=${swipe.swipe.direction} beforeCount=${badgeCount - badgeDelta} afterCount=${badgeCount} badgeDelta=${badgeDelta} matchCreated=${matchCreated} matchId=${matchId ?? 'none'} duration=${Date.now() - startedAt}`,
       );
     return {
       id: swipe.swipe.id,

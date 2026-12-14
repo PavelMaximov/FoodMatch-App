@@ -53,7 +53,7 @@ export class SwipeService {
     if (session.memberIds.length !== 2 || session.preparedDeckMeta.status !== 'ready' ||
         !['active', 'idle', undefined].includes(session.pairLifecycleState.status as any))
       throw new AppError('The shared deck is not ready.', 409, 'PAIR_DECK_NOT_READY');
-    const dish = await postgresDishes.getByPublicId(dishId);
+    const dish = await postgresDishes.getByPublicId(dishId, { details: false });
     if (!dish) throw new AppError('This dish is not available.', 404);
     const pgDish = await postgresDishId(dish);
     const inDeck = session.preparedDeckDishIds.includes(pgDish);
@@ -63,10 +63,7 @@ export class SwipeService {
       !(dish.isCustom && dish.status === 'approved' && inDeck)
     )
       throw new AppError('This dish is not available.', 404);
-    const beforeCount = (
-        await domainRepositories.matches.listForCouple(session.id)
-      ).length,
-      result = await domainRepositories.swipes.createOnce({
+    const result = await domainRepositories.swipes.createOnce({
         userId,
         dishId: pgDish,
         mode: 'paired',
@@ -81,6 +78,7 @@ export class SwipeService {
       );
     }
     let matchId: string | null = null;
+    let createdMatch = false;
     if (
       result.swipe.direction === 'like' &&
       (await domainRepositories.swipes.countLikes(
@@ -95,17 +93,18 @@ export class SwipeService {
         coupleSessionId: session.id,
       });
       matchId = match.match.id;
+      createdMatch = match.created;
     }
     const badgeCount = (
         await domainRepositories.matches.listForCouple(session.id)
       ).length,
-      badgeDelta = badgeCount - beforeCount,
+      badgeDelta = createdMatch ? 1 : 0,
       matchCreated = result.swipe.direction === 'like' && badgeDelta > 0,
       alreadyMatched =
         result.swipe.direction === 'like' && matchId !== null && !matchCreated;
     if (process.env.NODE_ENV !== 'production')
       console.info(
-        `[SwipeResponse] mode=paired direction=${result.swipe.direction} beforeCount=${beforeCount} afterCount=${badgeCount} badgeDelta=${badgeDelta} matchCreated=${matchCreated} matchId=${matchId ?? 'none'} duration=${Date.now() - startedAt}`,
+        `[SwipeResponse] mode=paired direction=${result.swipe.direction} beforeCount=${badgeCount - badgeDelta} afterCount=${badgeCount} badgeDelta=${badgeDelta} matchCreated=${matchCreated} matchId=${matchId ?? 'none'} duration=${Date.now() - startedAt}`,
       );
     return {
       id: result.swipe.id,

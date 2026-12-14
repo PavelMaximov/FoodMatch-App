@@ -63,6 +63,57 @@ class _Dishes extends DishRepository {
 
 void main() {
   setUpAll(loadPremiumTestFonts);
+  testWidgets('pair advances seeded cards while vote requests remain pending', (
+    tester,
+  ) async {
+    final api = _SlowVotingApi();
+    final dishes = ['a', 'b', 'c']
+        .map(
+          (id) => Dish.fromJson({
+            'id': id,
+            'name': 'Dish $id',
+            'imageUrl': '',
+            'servings': '2',
+          }),
+        )
+        .toList();
+    await tester.pumpWidget(
+      Provider<ApiService>.value(
+        value: api,
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: PairDecisionActions(
+              sessionId: 'session',
+              hasMatches: true,
+              partnerName: 'Alex',
+              initialDishes: dishes,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Final Swipe'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dish a'), findsOneWidget);
+    await tester.ensureVisible(find.text('Like'));
+    await tester.tap(find.text('Like'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dish b'), findsOneWidget);
+    await tester.ensureVisible(find.text('Dislike'));
+    await tester.tap(find.text('Dislike'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dish c'), findsOneWidget);
+    expect(api.votesSent, ['a']);
+    api.voteGate.complete();
+    await tester.pumpAndSettle();
+    expect(api.votesSent, ['a', 'b']);
+    expect(find.text('Dish c'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('free pair sees upgrade choices while random stays free', (
     tester,
   ) async {
@@ -140,7 +191,7 @@ void main() {
     },
   );
   testWidgets(
-    'background polling keeps actions enabled and queues a tap safely',
+    'background polling never delays a tap or overwrites its result',
     (tester) async {
       final api = _Api();
       await tester.pumpWidget(
@@ -168,7 +219,7 @@ void main() {
       }
       await tester.tap(find.text('Final Swipe'));
       await tester.pump();
-      expect(api.requests, isEmpty);
+      expect(api.requests, hasLength(1));
       api.refreshGate!.complete();
       await tester.pumpAndSettle();
       expect(api.requests, hasLength(1));
@@ -277,4 +328,39 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+}
+
+class _SlowVotingApi extends ApiService {
+  Map<String, dynamic>? decision;
+  final voteGate = Completer<void>();
+  final votesSent = <String>[];
+  @override
+  Future<dynamic> get(String endpoint) async => {
+    'decision': decision,
+    'access': {'allowed': true, 'premium': true},
+  };
+  @override
+  Future<dynamic> post(String endpoint, Map<String, dynamic> body) async {
+    if (body['action'] == 'start') {
+      decision = {
+        'id': 'slow-round',
+        'revision': 1,
+        'dishIds': ['a', 'b', 'c'],
+        'myVotes': <String, bool>{},
+        'status': 'voting',
+        'winnerId': null,
+      };
+    } else {
+      votesSent.add(body['dishId'] as String);
+      await voteGate.future;
+      decision = {
+        ...decision!,
+        'myVotes': {
+          ...decision!['myVotes'] as Map,
+          body['dishId'] as String: body['like'] as bool,
+        },
+      };
+    }
+    return {'decision': decision};
+  }
 }

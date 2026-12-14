@@ -5,3 +5,9 @@ export const createSwipeSchema = z.object({
   coupleSessionId: z.string().uuid().optional(),
   direction: z.enum(['like', 'dislike'])
 }).strict();
+
+export const undoPairedSwipeSchema = z.object({
+  coupleSessionId: z.string().uuid(),
+  swipeId: z.string().uuid(),
+  dishId: z.string().uuid(),
+}).strict();

@@ -8,6 +8,12 @@ class SwipeRepository {
   SwipeRepository(this._apiService);
 
   final ApiService _apiService;
+  String? _snapshotToken;
+  final Map<
+    String,
+    ({String revision, List<MatchItem> items, DateTime loadedAt})
+  >
+  _snapshots = {};
 
   Future<dynamic> sendSwipe({
     required String dishId,
@@ -36,6 +42,16 @@ class SwipeRepository {
 
   Future<dynamic> getResumableSoloSession() =>
       _apiService.get(ApiConstants.soloSwipesResumable);
+
+  Future<dynamic> undoPairedSwipe({
+    required String sessionId,
+    required String swipeId,
+    required String dishId,
+  }) => _apiService.post('/api/swipes/undo', {
+    'coupleSessionId': sessionId,
+    'swipeId': swipeId,
+    'dishId': dishId,
+  });
 
   Future<dynamic> undoSoloSwipe(String sessionId) => _apiService.post(
     ApiConstants.soloSwipeUndo(sessionId),
@@ -95,7 +111,18 @@ class SwipeRepository {
     String? soloSessionId,
     String? coupleSessionId,
   }) async {
-    final List<String> query = <String>['mode=$mode'];
+    final token = await _apiService.getAccessToken();
+    if (token != _snapshotToken) {
+      _snapshots.clear();
+      _snapshotToken = token;
+    }
+    final key = '$mode:$scope:$soloSessionId:$coupleSessionId';
+    final previous = _snapshots[key];
+    final List<String> query = <String>['mode=$mode', 'snapshot=1'];
+    if (previous != null &&
+        DateTime.now().difference(previous.loadedAt) <
+            const Duration(minutes: 1))
+      query.add('knownRevision=${Uri.encodeQueryComponent(previous.revision)}');
     if (scope != null && scope.isNotEmpty) {
       query.add('scope=$scope');
     }
@@ -106,16 +133,32 @@ class SwipeRepository {
     final data = await _apiService.get(
       '${ApiConstants.swipeMatches}?${query.join('&')}',
     );
+    if (data is Map<String, dynamic> &&
+        data['unchanged'] == true &&
+        previous != null) {
+      return List<MatchItem>.of(previous.items);
+    }
     final List<dynamic> list = data is Map<String, dynamic>
         ? (data['matches'] as List<dynamic>? ?? <dynamic>[])
         : <dynamic>[];
 
-    return list.map((dynamic item) {
+    final items = list.map((dynamic item) {
       final Map<String, dynamic> matchJson = Map<String, dynamic>.from(
         item as Map,
       );
       return MatchItem.fromJson(matchJson);
     }).toList();
+    if (token == _snapshotToken &&
+        data is Map<String, dynamic> &&
+        data['revision'] is String) {
+      if (_snapshots.length >= 8) _snapshots.remove(_snapshots.keys.first);
+      _snapshots[key] = (
+        revision: data['revision'] as String,
+        items: List.unmodifiable(items),
+        loadedAt: DateTime.now(),
+      );
+    }
+    return items;
   }
 
   Map<String, dynamic> _extractMap(
