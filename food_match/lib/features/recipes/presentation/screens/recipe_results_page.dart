@@ -26,31 +26,15 @@ class RecipeResultsPage extends StatefulWidget {
     required this.title,
     this.initialTab,
     this.initialQuery = const RecipeResultsQuery(sort: 'default'),
-    this.postFilter,
     required this.onFavoriteTap,
     required this.availableCuisines,
-    required this.availableMoods,
-    required this.availableDiet,
-    required this.availableTypes,
-    required this.initialCuisines,
-    required this.initialMoods,
-    required this.initialDiet,
-    required this.initialTypes,
   });
 
   final String title;
   final MealTabType? initialTab;
   final RecipeResultsQuery initialQuery;
-  final bool Function(Dish dish)? postFilter;
   final Future<void> Function(Dish) onFavoriteTap;
   final List<String> availableCuisines;
-  final List<String> availableMoods;
-  final List<String> availableDiet;
-  final List<String> availableTypes;
-  final Set<String> initialCuisines;
-  final Set<String> initialMoods;
-  final Set<String> initialDiet;
-  final Set<String> initialTypes;
 
   @override
   State<RecipeResultsPage> createState() => _RecipeResultsPageState();
@@ -60,12 +44,6 @@ class _RecipeResultsPageState extends State<RecipeResultsPage> {
   static const int _pageSize = 20;
 
   late final MealTabType? _selectedTab = widget.initialTab;
-  late final Set<String> _selectedCuisines = Set<String>.from(
-    widget.initialCuisines,
-  );
-  late final Set<String> _selectedMoods = Set<String>.from(widget.initialMoods);
-  late final Set<String> _selectedDiet = Set<String>.from(widget.initialDiet);
-  late final Set<String> _selectedTypes = Set<String>.from(widget.initialTypes);
   RecipeListFilters _listFilters = const RecipeListFilters();
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
@@ -93,7 +71,7 @@ class _RecipeResultsPageState extends State<RecipeResultsPage> {
     super.initState();
     _results = RecipeResultsController(
       fetchPage: _fetchPage,
-      postFilter: widget.postFilter,
+      postFilter: (dish) => _effectiveQuery?.matches(dish) ?? false,
     )..addListener(_onChanged);
     _history.addListener(_onChanged);
     _scrollController.addListener(_maybeLoadMore);
@@ -117,14 +95,15 @@ class _RecipeResultsPageState extends State<RecipeResultsPage> {
   bool get _showRecentSearches =>
       !_isMealTabPage && _isSearching && _query.trim().isEmpty;
 
-  bool get _hasActiveSearchOrFilters {
-    return _query.trim().isNotEmpty ||
-        _selectedCuisines.isNotEmpty ||
-        _selectedMoods.isNotEmpty ||
-        _selectedDiet.isNotEmpty ||
-        _selectedTypes.isNotEmpty ||
-        _listFilters.hasActiveFilters;
-  }
+  bool get _hasActiveSearchOrFilters =>
+      _query.trim().isNotEmpty || _listFilters.hasActiveFilters;
+
+  RecipeResultsQuery? get _effectiveQuery => widget.initialQuery.refine(
+    cuisines: _listFilters.cuisines,
+    meal: _selectedTab?.name ?? _listFilters.mealCategory,
+    difficulty: _listFilters.difficulty,
+    maxTime: _listFilters.maxCookTime,
+  );
 
   Future<void> _loadFirstPage({bool force = false}) {
     _searchDebounce?.cancel();
@@ -134,73 +113,33 @@ class _RecipeResultsPageState extends State<RecipeResultsPage> {
   Future<PaginatedDishesResult> _fetchPage({
     required int offset,
     bool force = false,
-  }) {
+  }) async {
+    final filters = _effectiveQuery;
+    if (filters == null) {
+      return PaginatedDishesResult(
+        items: const [],
+        total: 0,
+        limit: _pageSize,
+        offset: offset,
+        hasMore: false,
+      );
+    }
     return context.read<DishRepository>().getDishesPage(
       limit: _pageSize,
       offset: offset,
-      search: _query.trim().isEmpty ? null : _query.trim(),
-      cuisine: _mergedCsv(widget.initialQuery.cuisine, <String>{
-        ..._selectedCuisines,
-        ..._listFilters.cuisines,
-      }),
-      type: _mergedCsv(widget.initialQuery.type, _selectedTypes),
-      mealType:
-          _selectedTab?.name ??
-          _listFilters.mealCategory?.toLowerCase() ??
-          widget.initialQuery.mealType,
-      mood: _mergedList(widget.initialQuery.mood, _selectedMoods),
-      diet: _mergedList(widget.initialQuery.diet, _selectedDiet),
-      effort:
-          _listFilters.difficulty?.toLowerCase() ?? widget.initialQuery.effort,
-      popular: widget.initialQuery.popular,
-      maxCookTime: _listFilters.maxCookTime ?? widget.initialQuery.maxCookTime,
-      maxTotalTime:
-          _listFilters.maxCookTime ?? widget.initialQuery.maxTotalTime,
-      timeTier: widget.initialQuery.timeTier,
-      maxIngredients: widget.initialQuery.maxIngredients,
-      sort: widget.initialQuery.sort,
+      search: _query.trim(),
+      cuisine: filters.cuisine,
+      type: filters.type,
+      mealType: filters.mealType,
+      mood: filters.mood,
+      diet: filters.diet,
+      effort: filters.effort,
+      popular: filters.popular,
+      maxTotalTime: filters.maxTotalTime,
+      maxIngredients: filters.maxIngredients,
+      sort: filters.sort,
       force: force,
     );
-  }
-
-  List<String>? _mergedList(List<String> base, Set<String> selected) {
-    final Set<String> baseValues = base
-        .map((String value) => value.trim().toLowerCase())
-        .where((String value) => value.isNotEmpty)
-        .toSet();
-    final Set<String> selectedValues = selected
-        .map((String value) => value.trim().toLowerCase())
-        .where((String value) => value.isNotEmpty)
-        .toSet();
-    if (baseValues.isNotEmpty && selectedValues.isNotEmpty) {
-      final List<String> intersection = baseValues
-          .intersection(selectedValues)
-          .toList();
-      return intersection.isEmpty ? <String>['__none__'] : intersection;
-    }
-    final List<String> values = <String>{
-      ...baseValues,
-      ...selectedValues,
-    }.toList();
-    return values.isEmpty ? null : values;
-  }
-
-  String? _mergedCsv(String? base, Set<String> selected) {
-    final Set<String> baseValues = (base ?? '')
-        .split(',')
-        .map((String value) => value.trim().toLowerCase())
-        .where((String value) => value.isNotEmpty)
-        .toSet();
-    final Set<String> selectedValues = selected
-        .map((String value) => value.trim().toLowerCase())
-        .where((String value) => value.isNotEmpty)
-        .toSet();
-    if (baseValues.isNotEmpty && selectedValues.isNotEmpty) {
-      final Set<String> intersection = baseValues.intersection(selectedValues);
-      return intersection.isEmpty ? '__none__' : intersection.join(',');
-    }
-    final Set<String> values = <String>{...baseValues, ...selectedValues};
-    return values.isEmpty ? null : values.join(',');
   }
 
   Future<void> _loadMore() async {
@@ -337,12 +276,7 @@ class _RecipeResultsPageState extends State<RecipeResultsPage> {
                   controller: _searchController,
                   focusNode: _searchFocusNode,
                   isActive: _isSearching,
-                  hasActiveFilters:
-                      _selectedCuisines.isNotEmpty ||
-                      _selectedMoods.isNotEmpty ||
-                      _selectedDiet.isNotEmpty ||
-                      _selectedTypes.isNotEmpty ||
-                      _listFilters.hasActiveFilters,
+                  hasActiveFilters: _listFilters.hasActiveFilters,
                   onTap: _toggleSearch,
                   onChanged: _onSearchChanged,
                   onSubmitted: _submitSearch,

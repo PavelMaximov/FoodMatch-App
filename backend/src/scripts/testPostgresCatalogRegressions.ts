@@ -10,6 +10,7 @@ import {
   PostgresDishRepository,
 } from '../infrastructure/postgres/repositories/PostgresCatalogRepositories';
 import { toDishDto } from '../modules/dishes/dto/dishDto';
+import { DishListOptions, paginateDishes } from '../modules/dishes/services/dishListFilters';
 import { UserSavedDishService } from '../modules/users/services/userSavedDishService';
 
 const ingredientComponents = [
@@ -62,6 +63,51 @@ const dish = mapCatalogDish({
   created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
 });
 
+function verifyRecipeFilters() {
+  const easternLunch = {
+    ...dish, id: 'eastern-lunch', name: 'Carrot soup', cuisine: 'eastern_eu', type: 'soup',
+    content_translations: { de: { strings: { 'Carrot soup': 'Karottensuppe' } } },
+    total_time_tier: { tier: 'under_30_minutes', display_tier: 'Under 30 min' },
+    tags: ['Lunch'], mood: [' Comfort ', 'healthy'], effort: 'easy',
+    cookTime: 10, cook_time_minutes: 10, prep_time_minutes: 15,
+    total_time_minutes: null, diet: ['vegan'], popular: true,
+    ingredients: ['carrots', 'peas', 'celery', 'potatoes', 'stock'],
+    nutrition: { calories: 280 }, season: ['Winter'],
+  };
+  const japaneseSnack = {
+    ...easternLunch, id: 'japanese-snack', name: 'Rice snack', cuisine: 'Japanese', type: 'snack',
+    total_time_tier: { tier: 'under_45_minutes', display_tier: 'Under 45 min' },
+    tags: ['snack'], effort: 'hard', mood: ['festive'], popular: false, diet: [],
+    cookTime: 5, cook_time_minutes: 5, prep_time_minutes: 25,
+    ingredients: [...easternLunch.ingredients, 'soy sauce'],
+  };
+  const unknownDinner = {
+    ...easternLunch, id: 'unknown-dinner', name: 'Unknown dinner', tags: ['dinner'], type: 'main',
+    total_time_tier: null,
+    mood: [], effort: '', popular: false, diet: [], ingredients: [],
+    cookTime: 0, cook_time_minutes: null, prep_time_minutes: null, nutrition: null,
+  };
+  const catalog = [japaneseSnack, unknownDinner, easternLunch];
+  const ids = (filters: Partial<DishListOptions>) =>
+    paginateDishes(catalog, { limit: 20, offset: 0, ...filters }).items.map(item => item.id);
+  assert.deepEqual(ids({ cuisine: ['Eastern EU'], mealType: ['lunch'], effort: 'Easy', maxTotalTime: 25 }), ['eastern-lunch']);
+  assert.deepEqual(ids({ cuisine: ['eastern-eu', 'japanese'], type: ['snack'], mood: ['festive'] }), ['japanese-snack']);
+  assert.deepEqual(ids({ mood: ['healthy'], maxIngredients: 5, maxCalories: 280 }), ['eastern-lunch']);
+  assert.deepEqual(ids({ search: 'Karottensuppe', mealType: ['lunch'], cuisine: ['eastern_eu'] }), ['eastern-lunch']);
+  assert.deepEqual(ids({ timeTier: ['under_30_minutes'] }), ['eastern-lunch']);
+  assert.deepEqual(ids({ diet: ['vegetarian'], popular: true, source: 'catalog', season: ['winter'] }), ['eastern-lunch']);
+  assert.deepEqual(ids({ maxTotalTime: 29 }), ['eastern-lunch'], 'include prep and exclude exactly 30 minutes and unknown times');
+  assert.deepEqual(ids({ maxTotalTime: 30, sort: 'cookTime' }), ['eastern-lunch', 'japanese-snack']);
+  assert.deepEqual(ids({ maxIngredients: 5 }), ['eastern-lunch'], 'missing ingredient lists do not qualify');
+  assert.deepEqual(ids({ minCalories: 280, maxCalories: 280 }), ['japanese-snack', 'eastern-lunch']);
+  const page = paginateDishes(catalog, { limit: 1, offset: 0, maxTotalTime: 30, sort: 'cookTime' });
+  assert.equal(page.items[0].id, 'eastern-lunch');
+  assert.equal(page.items[0].totalTimeMinutes, 25);
+  assert.equal(page.total, 2);
+  assert.equal(page.hasMore, true);
+  assert.deepEqual(ids({ limit: 1, offset: 1, maxTotalTime: 30, sort: 'cookTime' }), ['japanese-snack']);
+}
+
 class MemorySavedDishes implements UserSavedDishRepository {
   readonly rows = new Set<string>();
   async save(userId: string, dishId: string) { this.rows.add(`${userId}:${dishId}`); }
@@ -76,6 +122,7 @@ const dishes = {
 };
 
 async function run() {
+  verifyRecipeFilters();
   assert.deepEqual(toDishDto({ ...dish, nutrition: { calories: 380 } })?.nutrition, { calories: 380 });
   assert.deepEqual(toDishDto({ ...dish, nutrition: {
     calories: 380, estimated: true, basis: 'per_serving', referenceRevision: 'internal',
@@ -97,6 +144,7 @@ async function run() {
   assert.deepEqual(lightweight[0].ingredients, expectedIngredients, 'lightweight catalog list must retain exclusion ingredient names');
   assert.equal(lightweight[0].steps.length, 0, 'lightweight catalog list must not hydrate instructions');
   assert.equal(listQueries.length, 2, 'lightweight catalog list must use parallel base and exclusion-index queries');
+  assert(listQueries[0].includes('from dish_tags'), 'lightweight list must load catalog tags for meal filters');
   assert(!listQueries.some((query) => query.includes('dish_component_measurements')), 'lightweight catalog must skip measurement hydration');
   assert(!listQueries.some((query) => query.includes('dish_instructions')), 'lightweight catalog must skip instruction hydration');
 

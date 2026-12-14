@@ -21,6 +21,7 @@ import '../../../../shared/widgets/error_state.dart';
 import '../../../../shared/widgets/media/safe_dish_image.dart';
 import '../../../../shared/widgets/shimmer_card.dart';
 import '../../../../shared/widgets/dish_grid_card.dart';
+import '../../../dishes/domain/dish_taxonomy.dart';
 import '../../../favorites/logic/favorites_provider.dart';
 import '../../domain/recipe_results_query.dart';
 import 'recipe_results_page.dart';
@@ -43,11 +44,6 @@ class _RecipesScreenState extends State<RecipesScreen> {
   bool _isLoading = false;
   String? _error;
   int _loadGeneration = 0;
-
-  final Set<String> _selectedCuisines = <String>{};
-  final Set<String> _selectedMoods = <String>{};
-  final Set<String> _selectedDiet = <String>{};
-  final Set<String> _selectedTypes = <String>{};
 
   @override
   void initState() {
@@ -202,10 +198,10 @@ class _RecipesScreenState extends State<RecipesScreen> {
     if (_error != null && _allDishes.isEmpty) {
       return 'error';
     }
-    if (_filteredDishes.isEmpty) {
+    if (_allDishes.isEmpty) {
       return 'empty';
     }
-    return 'content-${_selectedCuisines.length}-${_selectedMoods.length}-${_selectedDiet.length}-${_selectedTypes.length}';
+    return 'content';
   }
 
   Widget _buildBody() {
@@ -232,11 +228,10 @@ class _RecipesScreenState extends State<RecipesScreen> {
       );
     }
 
-    final List<Dish> activePool = _buildActivePool(tab: null);
-    final List<RecipeCategoryConfig> categories = _visibleCategories(
-      activePool,
-    );
-    final List<Dish> preview = _previewRecipes(activePool);
+    final categories = recipeCategories
+        .where((category) => _allDishes.any(category.query.matches))
+        .toList();
+    final List<Dish> preview = _previewRecipes(_allDishes);
     final bool hasPreview = preview.isNotEmpty;
 
     final Set<String> savedDishIds = context
@@ -263,7 +258,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
           PopularCategoriesGrid(categories: categories, onTap: _openCategory),
           const SizedBox(height: 18),
         ],
-        if (activePool.isEmpty) ...<Widget>[
+        if (_allDishes.isEmpty) ...<Widget>[
           const SizedBox(height: 24),
           const EmptyState(
             icon: Icons.menu_book_outlined,
@@ -322,20 +317,6 @@ class _RecipesScreenState extends State<RecipesScreen> {
     );
   }
 
-  List<Dish> _buildActivePool({required MealTabType? tab}) {
-    final List<Dish> basePool = _filteredDishes;
-    if (tab == null) {
-      return basePool;
-    }
-    final List<Dish> filtered = basePool
-        .where((Dish dish) => matchesMealTab(dish, tab))
-        .toList();
-    debugPrint(
-      '[Recipes] mealTab=${tab.name} all=${basePool.length} filtered=${filtered.length}',
-    );
-    return filtered;
-  }
-
   void _openMealTabPage(MealTabType tab) {
     final String title = tab.name[0].toUpperCase() + tab.name.substring(1);
 
@@ -348,31 +329,9 @@ class _RecipesScreenState extends State<RecipesScreen> {
           initialQuery: RecipeResultsQuery(mealType: tab.name, sort: 'default'),
           onFavoriteTap: _toggleSaved,
           availableCuisines: _availableCuisines,
-          availableMoods: _availableMoods,
-          availableDiet: _availableDiet,
-          availableTypes: _availableTypes,
-          initialCuisines: _selectedCuisines,
-          initialMoods: _selectedMoods,
-          initialDiet: _selectedDiet,
-          initialTypes: _selectedTypes,
         ),
       ),
     );
-  }
-
-  List<RecipeCategoryConfig> _visibleCategories(List<Dish> activePool) {
-    return _categoryConfigs
-        .where(
-          (RecipeCategoryConfig c) => _categoryPool(c, activePool).isNotEmpty,
-        )
-        .toList();
-  }
-
-  List<Dish> _categoryPool(
-    RecipeCategoryConfig category,
-    List<Dish> activePool,
-  ) {
-    return activePool.where(category.filter).toList();
   }
 
   List<Dish> _sortedRecipes(List<Dish> pool) {
@@ -397,16 +356,8 @@ class _RecipesScreenState extends State<RecipesScreen> {
         child: RecipeResultsPage(
           title: category.title,
           initialQuery: category.query,
-          postFilter: category.postFilter,
           onFavoriteTap: _toggleSaved,
           availableCuisines: _availableCuisines,
-          availableMoods: _availableMoods,
-          availableDiet: _availableDiet,
-          availableTypes: _availableTypes,
-          initialCuisines: _selectedCuisines,
-          initialMoods: _selectedMoods,
-          initialDiet: _selectedDiet,
-          initialTypes: _selectedTypes,
         ),
       ),
     );
@@ -421,185 +372,27 @@ class _RecipesScreenState extends State<RecipesScreen> {
           initialQuery: const RecipeResultsQuery(sort: 'default'),
           onFavoriteTap: _toggleSaved,
           availableCuisines: _availableCuisines,
-          availableMoods: _availableMoods,
-          availableDiet: _availableDiet,
-          availableTypes: _availableTypes,
-          initialCuisines: _selectedCuisines,
-          initialMoods: _selectedMoods,
-          initialDiet: _selectedDiet,
-          initialTypes: _selectedTypes,
         ),
       ),
     );
   }
 
-  List<Dish> get _filteredDishes {
-    return _allDishes.where((Dish dish) {
-      final String cuisine = _normalizeLabel(dish.cuisine);
-      final String type = _normalizeLabel(dish.type);
-      final Set<String> mood = dish.mood
-          .map(_normalizeLabel)
-          .where((String value) => value.isNotEmpty)
-          .toSet();
-      final Set<String> diet = dish.diet
-          .map(_normalizeLabel)
-          .where((String value) => value.isNotEmpty)
-          .toSet();
-
-      if (_selectedCuisines.isNotEmpty &&
-          !_selectedCuisines.contains(cuisine)) {
-        return false;
-      }
-      if (_selectedMoods.isNotEmpty &&
-          mood.intersection(_selectedMoods).isEmpty) {
-        return false;
-      }
-      if (_selectedDiet.isNotEmpty &&
-          diet.intersection(_selectedDiet).isEmpty) {
-        return false;
-      }
-      if (_selectedTypes.isNotEmpty && !_selectedTypes.contains(type)) {
-        return false;
-      }
-      return true;
-    }).toList();
-  }
-
-  List<RecipeCategoryConfig> get _categoryConfigs => <RecipeCategoryConfig>[
-    RecipeCategoryConfig(
-      id: 'quick_easy',
-      title: 'Quick & Easy',
-      query: const RecipeResultsQuery(maxTotalTime: 30, sort: 'cookTime'),
-      filter: (Dish d) => d.cookTime > 0 && d.cookTime <= 30,
-    ),
-    RecipeCategoryConfig(
-      id: 'comfort_food',
-      title: 'Comfort Food',
-      query: const RecipeResultsQuery(mood: <String>['comfort']),
-      filter: (Dish d) =>
-          d.mood.map((e) => e.toLowerCase()).contains('comfort'),
-    ),
-    RecipeCategoryConfig(
-      id: 'healthy_choices',
-      title: 'Healthy Choices',
-      query: const RecipeResultsQuery(mood: <String>['healthy']),
-      filter: (Dish d) {
-        final Set<String> mood = d.mood.map((e) => e.toLowerCase()).toSet();
-        final String calories = d.calories.trim().toLowerCase();
-        return mood.contains('healthy') ||
-            calories == 'low' ||
-            calories.contains('low');
-      },
-    ),
-    RecipeCategoryConfig(
-      id: 'party_snacks',
-      title: 'Party Snacks',
-      query: const RecipeResultsQuery(type: 'snack', mood: <String>['festive']),
-      filter: (Dish d) =>
-          d.type.toLowerCase() == 'snack' &&
-          d.mood.map((e) => e.toLowerCase()).contains('festive'),
-    ),
-    RecipeCategoryConfig(
-      id: 'under_30',
-      title: 'Under 30 Minutes',
-      query: const RecipeResultsQuery(
-        timeTier: 'under_30_minutes',
-        sort: 'cookTime',
-      ),
-      filter: (Dish d) => d.cookTime > 0 && d.cookTime <= 30,
-    ),
-    RecipeCategoryConfig(
-      id: 'five_ingredients',
-      title: '5 Ingredients',
-      query: const RecipeResultsQuery(maxIngredients: 5),
-      postFilter: (Dish d) {
-        if (d.sections.isNotEmpty) {
-          return d.sections.first.components.length <= 5;
-        }
-        return d.ingredients.length <= 5;
-      },
-      filter: (Dish d) {
-        if (d.sections.isNotEmpty) {
-          return d.sections.first.components.length <= 5;
-        }
-        return d.ingredients.length <= 5;
-      },
-    ),
-    RecipeCategoryConfig(
-      id: 'popular',
-      title: 'Most Popular',
-      query: const RecipeResultsQuery(popular: true, sort: 'popular'),
-      filter: (Dish d) => d.popular,
-    ),
-    RecipeCategoryConfig(
-      id: 'vegetarian',
-      title: 'Vegetarian',
-      query: const RecipeResultsQuery(diet: <String>['vegetarian']),
-      filter: (Dish d) =>
-          d.diet.map((e) => e.toLowerCase()).contains('vegetarian'),
-    ),
-    RecipeCategoryConfig(
-      id: 'soups',
-      title: 'Soups',
-      query: const RecipeResultsQuery(type: 'soup'),
-      filter: (Dish d) => d.type.toLowerCase() == 'soup',
-    ),
-    RecipeCategoryConfig(
-      id: 'desserts',
-      title: 'Desserts',
-      query: const RecipeResultsQuery(type: 'dessert'),
-      filter: (Dish d) => d.type.toLowerCase() == 'dessert',
-    ),
-    RecipeCategoryConfig(
-      id: 'german',
-      title: 'German Favourite',
-      query: const RecipeResultsQuery(cuisine: 'german'),
-      filter: (Dish d) => d.cuisine.trim().toLowerCase() == 'german',
-    ),
-    RecipeCategoryConfig(
-      id: 'asian',
-      title: 'Asian Flavours',
-      query: const RecipeResultsQuery(cuisine: 'asian,japanese'),
-      filter: (Dish d) {
-        final String cuisine = d.cuisine.toLowerCase();
-        return cuisine == 'asian' || cuisine == 'japanese';
-      },
-    ),
-  ];
-
-  List<String> get _availableCuisines =>
-      _collectOptions((Dish dish) => <String>[dish.cuisine]);
-  List<String> get _availableMoods => _collectOptions((Dish dish) => dish.mood);
-  List<String> get _availableDiet => _collectOptions((Dish dish) => dish.diet);
-  List<String> get _availableTypes =>
-      _collectOptions((Dish dish) => <String>[dish.type]);
-
-  List<String> _collectOptions(List<String> Function(Dish) extractor) {
-    final Set<String> values = <String>{};
-    for (final Dish dish in _allDishes) {
-      for (final String raw in extractor(dish)) {
-        final String normalized = _normalizeLabel(raw);
-        if (normalized.isNotEmpty) {
-          values.add(normalized);
-        }
-      }
-    }
-    final List<String> sorted = values.toList()
-      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-    return sorted;
-  }
-
-  String _normalizeLabel(String value) {
-    final String trimmed = value.trim();
-    if (trimmed.isEmpty) {
-      return '';
-    }
-    final String lower = trimmed.toLowerCase().replaceAll('_', ' ');
-    return lower
-        .split(RegExp(r'\s+'))
-        .where((String token) => token.isNotEmpty)
-        .map((String token) => token[0].toUpperCase() + token.substring(1))
-        .join(' ');
+  List<String> get _availableCuisines {
+    final options = _allDishes
+        .map((dish) => normalizeRecipeLabel(dish.cuisine))
+        .where((value) => value.isNotEmpty)
+        .toSet();
+    return options.map((option) {
+      final key = option.replaceAll(' ', '_');
+      final label = DishTaxonomy.labelFor(key);
+      if (label != key) return label;
+      return option
+          .split(' ')
+          .map((word) {
+            return word[0].toUpperCase() + word.substring(1);
+          })
+          .join(' ');
+    }).toList()..sort();
   }
 }
 
@@ -1102,7 +895,10 @@ class _RecipeSearchDelegate extends SearchDelegate<Dish?> {
     final List<Dish> source = q.isEmpty
         ? List<Dish>.from(_dishes)
         : _dishes
-              .where((Dish dish) => context.displayDish(dish).name.toLowerCase().contains(q))
+              .where(
+                (Dish dish) =>
+                    context.displayDish(dish).name.toLowerCase().contains(q),
+              )
               .toList();
     final List<Dish> results = List<Dish>.from(source)
       ..sort(
