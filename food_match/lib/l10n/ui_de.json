@@ -224,7 +224,6 @@
   "Google sign-in coming soon": "Die Anmeldung mit Google ist noch nicht verfügbar.",
   "Grocery list": "Einkaufsliste",
   "Grocery list is a Premium feature": "Die Einkaufsliste ist eine Premium-Funktion",
-  "Grocery list · Premium": "Einkaufsliste · Premium",
   "Hard": "Anspruchsvoll",
   "Healthy": "Gesund",
   "Healthy Choices": "Gesunde Gerichte",
@@ -382,6 +381,7 @@
   "Please try again.": "Bitte versuche es erneut.",
   "Please wait...": "Bitte warten …",
   "Popular Categories": "Beliebte Kategorien",
+  "Premium": "Premium",
   "Premium subscription": "Premium-Abonnement",
   "Preparing your deck...": "Deine Auswahl wird vorbereitet …",
   "Preparing your shared deck": "Eure gemeinsame Auswahl wird vorbereitet",
@@ -607,6 +607,8 @@
   "dishes": "Gerichte",
   "dishes.one": "{count} Gericht",
   "dishes.other": "{count} Gerichte",
+  "ingredients.one": "{count} Zutat",
+  "ingredients.other": "{count} Zutaten",
   "have chosen the same dish.": "habt dasselbe Gericht gewählt.",
   "invitation.summary": "Beim letzten Mal hattet ihr {matches}. Bereit für eine neue Runde?",
   "likes.one": "{count} Gericht gefällt dir",
@@ -756,5 +758,10 @@
   "Your choice": "Deine Auswahl",
   "Like some dishes first to make your choice.": "Like zuerst ein paar Gerichte, um deine Auswahl zu treffen.",
   "End this round and choose randomly instead?": "Diese Runde beenden und stattdessen zufällig auswählen?",
-  "No dish chosen. Try again or choose randomly.": "Kein Gericht gewählt. Versuche es erneut oder wähle zufällig."
+  "No dish chosen. Try again or choose randomly.": "Kein Gericht gewählt. Versuche es erneut oder wähle zufällig.",
+  "How do you want to swipe?": "Wie möchtest du auswählen?",
+  "Your previous shared session has ended.": "Eure letzte gemeinsame Sitzung ist beendet.",
+  "Swipe on your own. Likes are saved to your list.": "Wische allein durch Gerichte. Deine Likes werden direkt gespeichert.",
+  "Swipe with a partner and find shared favorites.": "Findet zu zweit eure gemeinsamen Lieblingsgerichte.",
+  "Share your invite code. A dish becomes a match when you both swipe right.": "Teile deinen Einladungscode. Ein Match entsteht, wenn ihr beide nach rechts wischt."
 }

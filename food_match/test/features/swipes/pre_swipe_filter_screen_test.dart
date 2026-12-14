@@ -1,3 +1,8 @@
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:food_match/core/theme/app_dimensions.dart';
+import 'package:food_match/l10n/app_localizations.dart';
+import 'package:food_match/l10n/locale_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -159,6 +164,126 @@ class _Swipe extends SwipeProvider {
 
 void main() {
   setUpAll(loadPremiumTestFonts);
+  for (final locale in LocaleController.supportedLocales) {
+    for (final theme in [ThemeMode.light, ThemeMode.dark]) {
+      for (final size in [const Size(320, 568), const Size(393, 852)]) {
+        testWidgets(
+          'compact filter controls ${locale.languageCode} ${theme.name} $size',
+          (tester) async {
+            await _mountCompactFilters(
+              tester,
+              locale: locale,
+              theme: theme,
+              size: size,
+            );
+            final copy = AppLocalizations(locale);
+            final action = find.byKey(const ValueKey('filter-continue'));
+            final footer = find.byKey(const ValueKey('filter-actions'));
+            expect(action.hitTestable(), findsOneWidget);
+            expect(
+              find.byKey(const ValueKey('filter-step-progress')),
+              findsOneWidget,
+            );
+            expect(find.byType(LinearProgressIndicator), findsNothing);
+            expect(tester.getSize(footer).height, lessThan(90));
+            expect(
+              find.byType(FutureBuilder<bool>),
+              findsWidgets,
+              reason: 'meal options retain icons',
+            );
+            await tester.tap(find.text(copy.text('Daily meal')));
+            await tester.pumpAndSettle();
+            await tester.tap(action);
+            await tester.pumpAndSettle();
+            expect(find.text(copy.text('Cuisine')), findsOneWidget);
+            expect(find.byType(SvgPicture), findsNothing);
+            expect(
+              find.byType(FutureBuilder<bool>),
+              findsNothing,
+              reason: 'cuisine options must not load any decorative icons',
+            );
+            expect(find.byIcon(Icons.restaurant_menu), findsNothing);
+            expect(
+              find.byIcon(Icons.check),
+              findsOneWidget,
+              reason: 'Any remains selected',
+            );
+            expect(
+              find.textContaining(
+                RegExp(
+                  locale.languageCode == 'de'
+                      ? r'· \d+ Gericht'
+                      : r'· \d+ dish',
+                ),
+              ),
+              findsOneWidget,
+            );
+            final bounds = tester.getRect(footer);
+            await tester.drag(
+              find.byKey(const ValueKey('filter-content-2')),
+              const Offset(0, -100),
+            );
+            await tester.pumpAndSettle();
+            expect(tester.getRect(footer), bounds);
+            final italian = find.text(copy.text('Italian'));
+            await tester.ensureVisible(italian);
+            await tester.tap(italian);
+            await tester.pumpAndSettle();
+            await tester.tap(action);
+            await tester.pumpAndSettle();
+            expect(find.text(copy.text('Exclusions')), findsOneWidget);
+            expect(
+              find.byType(FutureBuilder<bool>),
+              findsWidgets,
+              reason: 'exclusion options retain icons',
+            );
+            expect(action.hitTestable(), findsOneWidget);
+            expect(find.text(copy.text('Confirm')), findsOneWidget);
+            await tester.tap(find.text(copy.text('Back')));
+            await tester.pumpAndSettle();
+            expect(find.text(copy.text('Cuisine')), findsOneWidget);
+            expect(
+              find.byIcon(Icons.check),
+              findsOneWidget,
+              reason: 'chosen cuisine survives Back',
+            );
+            expect(tester.takeException(), isNull);
+            await tester.tap(find.byTooltip(copy.text('Close filters')));
+            await tester.pumpAndSettle();
+            expect(find.byType(PreSwipeFilterScreen), findsNothing);
+            await tester.pumpWidget(const SizedBox());
+          },
+        );
+      }
+    }
+  }
+  testWidgets('large German filter text leaves the actions accessible', (
+    tester,
+  ) async {
+    await _mountCompactFilters(
+      tester,
+      locale: const Locale('de'),
+      theme: ThemeMode.dark,
+      size: const Size(320, 568),
+      scale: 2,
+    );
+    expect(
+      find.byKey(const ValueKey('filter-continue')).hitTestable(),
+      findsOneWidget,
+    );
+    await tester.drag(
+      find.byKey(const ValueKey('filter-content-1')),
+      const Offset(0, -250),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('filter-continue')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   for (final mode in ['solo', 'paired']) {
     for (final scenario in ['basic', 'custom', 'previous']) {
       testWidgets(
@@ -308,4 +433,97 @@ void main() {
       );
     }
   }
+}
+
+class _LayoutPreSwipe extends _PreSwipe {
+  @override
+  Future<List<String>> loadCuisineOptions() async => [
+    'Any',
+    'Italian',
+    'Central Asian',
+    'Eastern European',
+    'German',
+  ];
+}
+
+Future<void> _mountCompactFilters(
+  WidgetTester tester, {
+  required Locale locale,
+  required ThemeMode theme,
+  required Size size,
+  double scale = 1,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  final repo = _PresetRepository();
+  final pre = _LayoutPreSwipe();
+  final swipe = _Swipe(repo);
+  final couple = _Couple();
+  final client = supabase.SupabaseClient(
+    'https://example.invalid',
+    'test-key',
+    authOptions: const supabase.AuthClientOptions(autoRefreshToken: false),
+  );
+  final auth =
+      AuthProvider(
+          repository: AuthRepository(ApiService(), supabaseClient: client),
+          apiService: ApiService(),
+        )
+        ..currentUser = const User(
+          id: 'test-user',
+          email: 'test@example.invalid',
+          displayName: 'Test',
+        );
+  final matches = MatchProvider(swipeRepository: repo);
+  addTearDown(() {
+    auth.dispose();
+    pre.dispose();
+    swipe.dispose();
+    couple.dispose();
+    matches.dispose();
+    client.dispose();
+  });
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => PendingOverlayController()),
+        ChangeNotifierProvider<AuthProvider>.value(value: auth),
+        ChangeNotifierProvider<CoupleProvider>.value(value: couple),
+        ChangeNotifierProvider<PreSwipeProvider>.value(value: pre),
+        ChangeNotifierProvider<SwipeProvider>.value(value: swipe),
+        ChangeNotifierProvider<MatchProvider>.value(value: matches),
+        Provider<SwipeRepository>.value(value: repo),
+      ],
+      child: MaterialApp(
+        locale: locale,
+        supportedLocales: LocaleController.supportedLocales,
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: theme,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(scale)),
+          child: child!,
+        ),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const PreSwipeFilterScreen(mode: 'solo'),
+                ),
+              ),
+              child: const Text('Open filters'),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.tap(find.text('Open filters'));
+  await tester.pumpAndSettle();
 }

@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/theme/app_dimensions.dart';
+import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/assets/app_empty_state_assets.dart';
 import '../../../../core/theme/theme_extensions.dart';
 import '../../../../core/utils/dish_image_placeholders.dart';
@@ -186,8 +187,8 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     }
 
     final double heroHeight = math.min(
-      math.max(MediaQuery.sizeOf(context).height * 0.40, 280.0),
-      380.0,
+      math.max(MediaQuery.sizeOf(context).height * 0.30, 200.0),
+      320.0,
     );
     final bool isFavorite = context.select<FavoritesProvider, bool>(
       (FavoritesProvider p) => p.savedDishIds.contains(dish.id),
