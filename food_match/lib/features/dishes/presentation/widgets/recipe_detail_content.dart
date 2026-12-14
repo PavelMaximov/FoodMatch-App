@@ -221,35 +221,40 @@ class _RecipeContent extends StatelessWidget {
             const SizedBox(height: AppDimensions.paddingS),
             if (activeTab == _RecipeDetailTab.ingredients) ...<Widget>[
               if (ingredientRows.isNotEmpty || shoppingIngredients.isNotEmpty)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: <Widget>[
-                    Expanded(
-                      child: ingredientRows.isEmpty
-                          ? const SizedBox.shrink()
-                          : Text(
-                              context.copy.count(
-                                'ingredients',
-                                ingredientRows.length,
+                LayoutBuilder(
+                  builder: (context, constraints) => Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: ingredientRows.isEmpty
+                            ? const SizedBox.shrink()
+                            : Text(
+                                context.copy.count(
+                                  'ingredients',
+                                  ingredientRows.length,
+                                ),
+                                style: AppTextStyles.bodyMedium.copyWith(
+                                  color: colors.textMuted,
+                                ),
                               ),
-                              style: AppTextStyles.bodyMedium.copyWith(
-                                color: colors.textMuted,
-                              ),
-                            ),
-                    ),
-                    if (shoppingIngredients.isNotEmpty) ...<Widget>[
-                      const SizedBox(width: AppDimensions.paddingS),
-                      Flexible(
-                        flex: 2,
-                        child: _ShoppingListButton(
-                          isLocked: groceryListLocked,
-                          isLoading: isAddingIngredients,
-                          onPressed: () =>
-                              onAddIngredients(this.dish, shoppingIngredients),
-                        ),
                       ),
+                      if (shoppingIngredients.isNotEmpty) ...<Widget>[
+                        const SizedBox(width: AppDimensions.paddingS),
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: constraints.maxWidth * 0.7,
+                          ),
+                          child: _ShoppingListButton(
+                            isLocked: groceryListLocked,
+                            isLoading: isAddingIngredients,
+                            onPressed: () => onAddIngredients(
+                              this.dish,
+                              shoppingIngredients,
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               _IngredientsContent(rows: ingredientRows),
             ] else
@@ -357,7 +362,10 @@ class _ShoppingListButton extends StatelessWidget {
         side: BorderSide(color: colors.border),
         minimumSize: const Size(0, 36),
         tapTargetSize: MaterialTapTargetSize.padded,
-        padding: const EdgeInsets.all(AppDimensions.paddingXS),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppDimensions.paddingS,
+          vertical: AppDimensions.paddingXS,
+        ),
         shape: const StadiumBorder(),
         textStyle: AppTextStyles.bodySmall.copyWith(
           fontWeight: FontWeight.w800,
