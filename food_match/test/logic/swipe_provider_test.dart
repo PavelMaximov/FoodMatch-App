@@ -55,7 +55,8 @@ void main() {
         sessionId: 'pair',
         matchIds: [],
       );
-      await provider.loadDeck();
+      provider.applyPreparedDeck(testDishes);
+      expect(provider.deck, hasLength(2));
       fakeSwipeRepo.swipeResult = {
         'swipe': {
           'id': 'swipe-1',
@@ -112,14 +113,19 @@ void main() {
     () async {
       provider.setActiveUser('user-a');
       provider.currentSwipeMode = 'paired';
-      await provider.loadDeck();
+      provider.applyPreparedDeck(testDishes);
+      expect(provider.deck, hasLength(2));
       fakeSwipeRepo.swipeResult = {
         'swipe': {'id': 'swipe-1', 'coupleId': 'pair', 'direction': 'dislike'},
       };
       await provider.dislike();
+      expect(fakeSwipeRepo.sentSwipes, [('1', 'dislike')]);
+      expect(provider.currentIndex, 1);
+      expect(provider.canUndo, isTrue);
       fakeSwipeRepo.pendingUndo = Completer<dynamic>();
       final pending = provider.undo();
       expect(provider.currentIndex, 0);
+      expect(fakeSwipeRepo.pairedUndoCalls, 1);
       fakeSwipeRepo.pendingUndo!.completeError(
         const ApiException('Unavailable', statusCode: 503),
       );
@@ -133,13 +139,18 @@ void main() {
   test('paired Undo response cannot restore a previous account deck', () async {
     provider.setActiveUser('user-a');
     provider.currentSwipeMode = 'paired';
-    await provider.loadDeck();
+    provider.applyPreparedDeck(testDishes);
+      expect(provider.deck, hasLength(2));
     fakeSwipeRepo.swipeResult = {
       'swipe': {'id': 'swipe-1', 'coupleId': 'pair', 'direction': 'like'},
     };
     await provider.like();
+    expect(fakeSwipeRepo.sentSwipes, [('1', 'like')]);
+    expect(provider.currentIndex, 1);
+    expect(provider.canUndo, isTrue);
     fakeSwipeRepo.pendingUndo = Completer<dynamic>();
     final pending = provider.undo();
+    expect(fakeSwipeRepo.pairedUndoCalls, 1);
     provider.setActiveUser('user-b');
     fakeSwipeRepo.pendingUndo!.complete({
       'undo': {
