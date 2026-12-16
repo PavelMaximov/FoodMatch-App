@@ -1,7 +1,8 @@
 import { Response } from 'express';
 import { AppError } from '../../../core/errors/AppError';
 import { AuthRequest } from '../../../core/middleware/authMiddleware';
-import { DishListOptions, DishService } from '../services/dishService';
+import { DishListOptions } from '../services/dishListFilters';
+import { DishService } from '../services/dishService';
 
 const dishService = new DishService();
 
