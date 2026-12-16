@@ -188,8 +188,8 @@ export class CoupleInvitationService {
     return i;
   }
   private async dto(i: InvitationRecord, u: string) {
-    const profiles = await queryPostgres<any>(
-        'select id,display_name,email,avatar_url from profiles where id=any($1::uuid[])',
+    const profiles = await queryPostgres<{ id: string; display_name: string | null; avatar_url: string | null }>(
+        'select id,display_name,avatar_url from profiles where id=any($1::uuid[])',
         [[i.fromUserId, i.toUserId]],
       ),
       by = new Map(profiles.rows.map((p) => [p.id, p])),
@@ -197,7 +197,7 @@ export class CoupleInvitationService {
         const p = by.get(id);
         return {
           id,
-          displayName: p?.display_name ?? p?.email?.split('@')[0] ?? 'Partner',
+          displayName: p?.display_name?.trim() || 'Partner',
           avatarUrl: p?.avatar_url ?? null,
         };
       };

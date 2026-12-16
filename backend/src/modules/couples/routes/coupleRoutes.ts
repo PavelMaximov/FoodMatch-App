@@ -5,15 +5,23 @@ import { Router } from 'express';
 import { AuthRequest, authMiddleware } from '../../../core/middleware/authMiddleware';
 import { noStore } from '../../../core/middleware/noStore';
 import { asyncHandler } from '../../../core/utils/asyncHandler';
-import { coupleRateLimiter } from '../../../core/middleware/rateLimiters';
+import { coupleJoinRateLimiter, coupleRateLimiter } from '../../../core/middleware/rateLimiters';
 import { validateBody } from '../../../shared/validate';
 import { coupleController } from '../controllers/coupleController';
 import { joinCoupleSchema, pairScopeSchema, updateCoupleFilterStateSchema } from '../dto/coupleSchemas';
 
 const router = Router();
 
-router.post('/create', authMiddleware, coupleRateLimiter, asyncHandler(coupleController.create.bind(coupleController)));
-router.post('/join', authMiddleware, coupleRateLimiter, validateBody(joinCoupleSchema), asyncHandler(coupleController.join.bind(coupleController)));
+router.post('/create', authMiddleware, noStore, coupleRateLimiter, asyncHandler(coupleController.create.bind(coupleController)));
+router.post(
+  '/join',
+  authMiddleware,
+  noStore,
+  coupleRateLimiter,
+  coupleJoinRateLimiter,
+  validateBody(joinCoupleSchema),
+  asyncHandler(coupleController.join.bind(coupleController)),
+);
 router.get('/me', authMiddleware, noStore, asyncHandler(coupleController.me.bind(coupleController)));
 router.post('/leave', authMiddleware, coupleRateLimiter, validateBody(pairScopeSchema), asyncHandler(coupleController.leave.bind(coupleController)));
 router.post('/reset', authMiddleware, coupleRateLimiter, asyncHandler(coupleController.reset.bind(coupleController)));
