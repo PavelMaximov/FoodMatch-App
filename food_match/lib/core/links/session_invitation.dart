@@ -1,21 +1,28 @@
+const _invitationHost = 'food-match.net';
+const _invitationPath = '/join/';
+
 /// Route recognition is separate from code validation: even a malformed
 /// invitation must never be interpreted as a Supabase authorization code.
-bool isSessionInvitationRoute(Uri uri) =>
-    uri.scheme == 'foodmatch' &&
-    (const {'join', 'connect-couple'}.contains(uri.host) ||
-        (uri.host.isEmpty &&
-            const {'/join', '/connect-couple'}.contains(uri.path)));
+bool isSessionInvitationRoute(Uri uri) {
+  if (uri.scheme == 'https') {
+    return uri.host == _invitationHost &&
+        const {'/join', _invitationPath}.contains(uri.path);
+  }
+  return uri.scheme == 'foodmatch' &&
+      (const {'join', 'connect-couple'}.contains(uri.host) ||
+          (uri.host.isEmpty &&
+              const {'/join', '/connect-couple'}.contains(uri.path)));
+}
 
 /// Only the invitation route is accepted; arbitrary deep-link navigation is not.
 String? invitationCode(Uri uri) {
-  if (uri.scheme != 'foodmatch' ||
+  if (!isSessionInvitationRoute(uri) ||
       uri.userInfo.isNotEmpty ||
       uri.hasPort ||
-      uri.fragment.isNotEmpty) {
-    return null;
-  }
-  if (!isSessionInvitationRoute(uri) ||
-      (uri.host.isNotEmpty && uri.path.isNotEmpty)) {
+      uri.fragment.isNotEmpty ||
+      (uri.scheme == 'foodmatch' &&
+          uri.host.isNotEmpty &&
+          uri.path.isNotEmpty)) {
     return null;
   }
   final values = uri.queryParametersAll['code'];
@@ -25,8 +32,9 @@ String? invitationCode(Uri uri) {
 }
 
 Uri sessionInvitationLink(String code) => Uri(
-  scheme: 'foodmatch',
-  host: 'connect-couple',
+  scheme: 'https',
+  host: _invitationHost,
+  path: _invitationPath,
   queryParameters: {'code': code.trim().toUpperCase()},
 );
 

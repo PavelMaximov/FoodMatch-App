@@ -33,7 +33,7 @@ void main() {
     expect(calls, hasLength(1));
     expect(
       calls.single.arguments['url'],
-      'foodmatch://connect-couple?code=AB12CD',
+      'https://food-match.net/join/?code=AB12CD',
     );
     expect(calls.single.arguments['text'], contains('AB12CD'));
     dismissed.complete();

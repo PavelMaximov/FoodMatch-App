@@ -21,7 +21,9 @@ import UIKit
       }
       guard let args = call.arguments as? [String: String],
             let text = args["text"], let rawURL = args["url"],
-            let url = URL(string: rawURL), url.scheme == "foodmatch",
+            let url = URL(string: rawURL), url.scheme == "https",
+            url.host == "food-match.net",
+            ["/join", "/join/"].contains(url.path),
             let scene = UIApplication.shared.connectedScenes
               .compactMap({ $0 as? UIWindowScene })
               .first(where: { $0.activationState == .foregroundActive }),
@@ -37,7 +39,8 @@ import UIKit
         result(FlutterError(code: "share_busy", message: "Share sheet already open", details: nil))
         return
       }
-      let sheet = UIActivityViewController(activityItems: [text, url], applicationActivities: nil)
+      let message = "\(text)\n\(url.absoluteString)"
+      let sheet = UIActivityViewController(activityItems: [message], applicationActivities: nil)
       if let popover = sheet.popoverPresentationController {
         popover.sourceView = presenter.view
         popover.sourceRect = CGRect(x: presenter.view.bounds.midX,

@@ -9,9 +9,16 @@ void check(bool condition, String message) {
 // Also runnable with plain Dart, without Flutter or a running backend.
 Future<void> main() async {
   final link = sessionInvitationLink('ab12cd');
+  check(
+    link.toString() == 'https://food-match.net/join/?code=AB12CD',
+    'shared link points at the public invitation page',
+  );
   check(invitationCode(link) == 'AB12CD', 'share/parser round trip');
   for (final invalid in [
-    'https://attacker.example/connect-couple?code=AB12CD',
+    'https://attacker.example/join/?code=AB12CD',
+    'https://food-match.net.evil.example/join/?code=AB12CD',
+    'http://food-match.net/join/?code=AB12CD',
+    'https://food-match.net/profile?code=AB12CD',
     'foodmatch://profile?code=AB12CD',
     'foodmatch://connect-couple?code=AB12CD&code=EF34GH',
     'foodmatch://connect-couple?code=../abc',
@@ -21,6 +28,8 @@ Future<void> main() async {
     check(invitationCode(Uri.parse(invalid)) == null, 'reject $invalid');
   }
   for (final url in [
+    'https://food-match.net/join/?code=ABC123',
+    'https://food-match.net/join?code=ABC123',
     'foodmatch://join?code=ABC123',
     'foodmatch://connect-couple?code=ABC123',
     'foodmatch:///join?code=ABC123',
@@ -34,6 +43,9 @@ Future<void> main() async {
     );
   }
   for (final url in [
+    'https://food-match.net/join/?code=bad',
+    'https://food-match.net/join/?code=ABC123&code=DEF456',
+    'https://food-match.net/join/#access_token=not-an-auth-link',
     'foodmatch://join?code=bad',
     'foodmatch://join?code=ABC123&code=DEF456',
     'foodmatch://connect-couple/invalid?code=ABC123',
