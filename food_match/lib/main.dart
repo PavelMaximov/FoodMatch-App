@@ -25,6 +25,7 @@ import 'data/repositories/swipe_repository.dart';
 import 'data/repositories/upload_repository.dart';
 import 'data/services/api_service.dart';
 import 'features/auth/logic/auth_provider.dart';
+import 'features/auth/logic/password_recovery.dart';
 import 'features/couple/logic/couple_provider.dart';
 import 'features/dishes/logic/recipe_provider.dart';
 import 'features/favorites/logic/favorites_provider.dart';
@@ -119,6 +120,18 @@ Future<void> main() async {
         ),
         Provider<FilterScoringService>.value(
           value: const FilterScoringService(),
+        ),
+        ChangeNotifierProvider<PasswordRecovery>(
+          create: (_) => PasswordRecovery(
+            SupabaseClient(
+              SupabaseConfig.url,
+              SupabaseConfig.anonKey,
+              authOptions: const AuthClientOptions(
+                autoRefreshToken: false,
+                pkceAsyncStorage: PasswordRecoveryStorage(secureStorage),
+              ),
+            ),
+          ),
         ),
         ChangeNotifierProvider<AuthProvider>(
           create: (_) => AuthProvider(

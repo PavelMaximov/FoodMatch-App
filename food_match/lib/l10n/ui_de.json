@@ -763,5 +763,17 @@
   "Your previous shared session has ended.": "Eure letzte gemeinsame Sitzung ist beendet.",
   "Swipe on your own. Likes are saved to your list.": "Wische allein durch Gerichte. Deine Likes werden direkt gespeichert.",
   "Swipe with a partner and find shared favorites.": "Findet zu zweit eure gemeinsamen Lieblingsgerichte.",
-  "Share your invite code. A dish becomes a match when you both swipe right.": "Teile deinen Einladungscode. Ein Match entsteht, wenn ihr beide nach rechts wischt."
+  "Share your invite code. A dish becomes a match when you both swipe right.": "Teile deinen Einladungscode. Ein Match entsteht, wenn ihr beide nach rechts wischt.",
+  "If an account exists, we sent a password reset link.": "Wenn ein Konto zu dieser Adresse existiert, haben wir einen Link zum Zurücksetzen des Passworts gesendet.",
+  "Could not send the reset link. Please try again.": "Der Link konnte nicht gesendet werden. Bitte versuche es erneut.",
+  "Password updated. You can now sign in.": "Dein Passwort wurde geändert. Du kannst dich jetzt anmelden.",
+  "Choose a stronger password.": "Wähle ein stärkeres Passwort.",
+  "Choose a different password.": "Wähle ein anderes Passwort.",
+  "Could not update your password. Please try again.": "Dein Passwort konnte nicht geändert werden. Bitte versuche es erneut.",
+  "Set a new password": "Neues Passwort festlegen",
+  "New password": "Neues Passwort",
+  "Confirm new password": "Neues Passwort bestätigen",
+  "Passwords do not match": "Die Passwörter stimmen nicht überein.",
+  "Save new password": "Neues Passwort speichern",
+  "This reset link is invalid or has expired.": "Dieser Link zum Zurücksetzen ist ungültig oder abgelaufen."
 }

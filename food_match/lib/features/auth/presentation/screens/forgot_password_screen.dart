@@ -2,8 +2,11 @@ import 'package:food_match/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/errors/error_messages.dart';
 import '../../../../core/theme/theme_extensions.dart';
 import '../../../../core/theme/notification_theme.dart';
 import '../../../../core/utils/food_match_notifications.dart';
@@ -11,6 +14,7 @@ import '../../../../core/utils/validators.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_logo_header.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../logic/password_recovery.dart';
 import '../widgets/auth_staggered_entrance.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
@@ -23,6 +27,7 @@ class ForgotPasswordScreen extends StatefulWidget {
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _emailController = TextEditingController();
+  bool _sending = false;
 
   @override
   void dispose() {
@@ -30,13 +35,30 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 
-  void _submit() {
-    if (!_formKey.currentState!.validate()) return;
-    FoodMatchNotifications.show(
-      context,
-      type: FoodMatchNotificationType.success,
-      title: AppStrings.resetLinkSent,
-    );
+  Future<void> _submit() async {
+    if (_sending || !_formKey.currentState!.validate()) return;
+    final recovery = context.read<PasswordRecovery>();
+    setState(() => _sending = true);
+    try {
+      await recovery.request(_emailController.text);
+      if (!mounted) return;
+      FoodMatchNotifications.show(
+        context,
+        type: FoodMatchNotificationType.success,
+        title: 'If an account exists, we sent a password reset link.',
+      );
+    } catch (error) {
+      if (!mounted) return;
+      FoodMatchNotifications.show(
+        context,
+        type: FoodMatchNotificationType.error,
+        title: error is AuthException && error.statusCode == '429'
+            ? ErrorMessages.tooManyAttempts
+            : 'Could not send the reset link. Please try again.',
+      );
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   @override
@@ -81,6 +103,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 AppButton(
                   text: AppStrings.requestResetLink,
                   onPressed: _submit,
+                  isLoading: _sending,
                 ),
                 const SizedBox(height: 20),
                 GestureDetector(

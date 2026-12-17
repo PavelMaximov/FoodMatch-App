@@ -8,6 +8,7 @@ import '../../data/models/dish.dart';
 import '../../data/models/match_history.dart';
 import '../../features/auth/logic/auth_provider.dart';
 import '../../features/auth/presentation/screens/forgot_password_screen.dart';
+import '../../features/auth/presentation/screens/reset_password_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/auth/presentation/screens/verify_email_screen.dart';
@@ -34,6 +35,7 @@ class AppRouter {
         initialLocation: '/login',
         refreshListenable: authProvider,
         redirect: (BuildContext context, GoRouterState state) {
+          if (state.matchedLocation == '/reset-password') return null;
           final bool isLoggedIn = authProvider.isAuthenticated;
           final bool isAuthRoute =
               state.matchedLocation == '/login' ||
@@ -68,6 +70,10 @@ class AppRouter {
           GoRoute(
             path: '/forgot-password',
             builder: (_, __) => const ForgotPasswordScreen(),
+          ),
+          GoRoute(
+            path: '/reset-password',
+            builder: (_, __) => const ResetPasswordScreen(),
           ),
           GoRoute(
             path: '/verify-email',
