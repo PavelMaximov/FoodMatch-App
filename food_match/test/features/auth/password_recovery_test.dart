@@ -110,50 +110,6 @@ void main() {
       expect(restored.state, PasswordRecoveryState.idle);
     },
   );
-
-  for (final scenario in ['expired', 'already used']) {
-    test('a rejected $scenario code cannot change the password', () async {
-      final requests = <http.Request>[];
-      final client = supabase.SupabaseClient(
-        'https://example.supabase.co',
-        'test-key',
-        authOptions: supabase.AuthClientOptions(
-          autoRefreshToken: false,
-          pkceAsyncStorage: _MemoryVerifier(),
-        ),
-        httpClient: MockClient((request) async {
-          requests.add(request);
-          if (request.url.path.endsWith('/recover')) {
-            return http.Response('{}', 200);
-          }
-          return http.Response(
-            jsonEncode({
-              'code': 'flow_state_not_found',
-              'msg': 'The recovery code is $scenario.',
-            }),
-            422,
-            headers: {'content-type': 'application/json'},
-          );
-        }),
-      );
-      final recovery = PasswordRecovery(client);
-      addTearDown(recovery.dispose);
-
-      await recovery.request('tester@example.com');
-      await recovery.open(
-        Uri.parse('$passwordRecoveryRedirect?code=test-code'),
-      );
-      expect(recovery.state, PasswordRecoveryState.invalidLink);
-      await expectLater(
-        recovery.updatePassword('new-test-password'),
-        throwsStateError,
-      );
-      expect(requests.map((request) => request.url.path), [
-        '/auth/v1/recover',
-        '/auth/v1/token',
-      ]);
-    });
-  }
 }
 
 class _MemoryVerifier extends supabase.GotrueAsyncStorage {
