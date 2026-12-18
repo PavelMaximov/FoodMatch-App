@@ -3,6 +3,7 @@ import cors, { CorsOptions } from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import path from 'node:path';
 import routes from './routes';
 import { env } from '../config/env';
 import { errorHandler } from '../core/middleware/errorHandler';
@@ -57,6 +58,7 @@ export function createApp() {
   app.use(requestTiming);
   app.use(applyWriteRateLimiter);
 
+  app.use('/delete-account', express.static(path.resolve(__dirname, '../../public/delete-account')));
   app.use('/api', routes);
   app.use(errorHandler);
 

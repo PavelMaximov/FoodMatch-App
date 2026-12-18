@@ -160,6 +160,10 @@ class AuthRepository {
     await _supabase.auth.signOut();
   }
 
+  Future<void> deleteAccount(String password) async {
+    await _apiService.post(ApiConstants.deleteAccount, {'password': password});
+  }
+
   Future<void> resendVerification() async {
     final String? email = currentAuthUser?.email;
     if (email == null) {

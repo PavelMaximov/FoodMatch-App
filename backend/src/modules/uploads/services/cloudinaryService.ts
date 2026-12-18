@@ -1,6 +1,7 @@
 import { UploadApiOptions, UploadApiResponse, v2 as cloudinary } from 'cloudinary';
 import { env } from '../../../config/env';
 import { AppError } from '../../../core/errors/AppError';
+import { withPostgresAdvisoryLock } from '../../../shared/db/postgresClient';
 
 export const CLOUDINARY_FOLDERS = {
   userAvatars: 'foodmatch/users/avatars',
@@ -101,6 +102,38 @@ export async function deleteImage(publicId: string): Promise<void> {
   } catch (error) {
     console.error('[Uploads] Cloudinary delete failed', safeCloudinaryLog(error));
     throw new AppError('Image deletion failed. Please try again.', 500, 'CLOUDINARY_DELETE_FAILED');
+  }
+}
+
+export function withAccountMediaLock<T>(userId: string, operation: () => Promise<T>): Promise<T> {
+  return withPostgresAdvisoryLock(`account-media:${userId}`, async (query) => {
+    const profile = await query('select 1 from public.profiles where id=$1', [userId]);
+    if (!profile.rowCount) throw new AppError('Account not available', 401);
+    return operation();
+  });
+}
+
+export async function deleteAccountImages(userId: string): Promise<void> {
+  // Without an image service configured this environment cannot accept uploads.
+  if (!env.CLOUDINARY_CLOUD_NAME && !env.CLOUDINARY_API_KEY && !env.CLOUDINARY_API_SECRET) return;
+  configureCloudinary();
+  const prefixes = [
+    `${CLOUDINARY_FOLDERS.userAvatars}/user-${userId}-avatar-`,
+    `${CLOUDINARY_FOLDERS.customDishes}/user-${userId}-custom-dish-`,
+  ];
+  try {
+    for (const prefix of prefixes) {
+      let result;
+      do {
+        result = await cloudinary.api.delete_resources_by_prefix(prefix, {
+          resource_type: 'image',
+          type: 'upload',
+          invalidate: true,
+        });
+      } while (result.partial);
+    }
+  } catch {
+    throw new AppError('Could not delete account images. Please try again.', 502, 'ACCOUNT_MEDIA_DELETION_FAILED');
   }
 }
 

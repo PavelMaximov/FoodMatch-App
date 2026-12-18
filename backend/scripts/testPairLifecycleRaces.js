@@ -88,6 +88,29 @@ async function main() {
   assert.equal(sessions.size, 1);
   console.log('PASS concurrent create reserves one active session');
 
+  reset();
+  const expired = seed(['a']);
+  expired.createdAt = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const original = seed(['b']);
+  await assert.rejects(
+    couples.joinSession('b', expired.inviteCode, { replaceEmptyCurrentSession: true }),
+    code('INVITE_CODE_EXPIRED'),
+  );
+  assert.equal((await active('b')).id, original.id);
+  assert.deepEqual(expired.memberIds, ['a']);
+  assert.equal(updates, 0);
+  console.log('PASS expired codes cannot modify either session');
+
+  reset();
+  const closed = seed(['a']);
+  await couples.leaveSession('a', { sessionId: closed.id });
+  await assert.rejects(couples.joinSession('b', closed.inviteCode), code('SESSION_INACTIVE'));
+  assert.equal(await active('b'), null);
+  const fresh = seed(['a']);
+  await couples.joinSession('b', fresh.inviteCode);
+  assert.deepEqual((await active('b')).memberIds, ['a', 'b']);
+  console.log('PASS closed codes are unusable and fresh codes still work');
+
   reset(); seed();
   const [one, two] = await Promise.all([invitations.createContinueAsBeforeInvite('a'), invitations.createContinueAsBeforeInvite('b')]);
   assert.equal(one.id, two.id); assert.equal(invites.size, 1);
