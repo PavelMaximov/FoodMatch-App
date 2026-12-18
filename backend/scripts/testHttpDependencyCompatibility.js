@@ -5,6 +5,10 @@ const express = require('express');
 const morgan = require('morgan');
 const { imageUpload, mapMulterError, requireUploadedImage } = require('../src/modules/uploads/middleware/uploadMiddleware');
 
+const { coupleJoinRateLimiter } = require('../src/core/middleware/rateLimiters');
+const { noStore } = require('../src/core/middleware/noStore');
+const { generateInviteCode } = require('../src/core/utils/inviteCode');
+
 async function main() {
   const app = express();
   const logs = [];
@@ -16,6 +20,11 @@ async function main() {
     const file = requireUploadedImage(req.file);
     res.json({ size: file.size, name: file.originalname });
   });
+  // The stub supplies trusted test identities without calling the auth provider.
+  app.post('/join/:account', (req, _res, next) => {
+    req.userId = req.params.account;
+    next();
+  }, noStore, coupleJoinRateLimiter, (_req, res) => res.sendStatus(204));
   app.use((error, _req, res, _next) => {
     const mapped = mapMulterError(error);
     res.status(mapped.statusCode || mapped.status || 400).json({ code: mapped.code });
@@ -50,7 +59,18 @@ async function main() {
     await fetch(`${url}/echo`, { method: 'POST', headers: { Authorization: `Basic ${Buffer.from('user\u2028forged:password').toString('base64')}`, 'Content-Type': 'application/json' }, body: '{}' });
     assert(logs.length >= 9);
     assert(logs.every(line => !line.includes('\u2028') && !line.includes('\r') && !line.slice(0, -1).includes('\n')));
-    console.log('PASS HTTP dependency compatibility: body parsing, size limits, image filtering and log escaping');
+    assert.match(generateInviteCode(), /^[A-HJ-NP-Z2-9]{6}$/);
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const allowed = await fetch(`${url}/join/test-account-a`, { method: 'POST' });
+      assert.equal(allowed.status, 204);
+      assert.match(allowed.headers.get('cache-control'), /no-store/);
+    }
+    const limited = await fetch(`${url}/join/test-account-a`, { method: 'POST' });
+    assert.equal(limited.status, 429);
+    assert.equal((await limited.json()).code, 'RATE_LIMITED');
+    const otherAccount = await fetch(`${url}/join/test-account-b`, { method: 'POST' });
+    assert.equal(otherAccount.status, 204);
+    console.log('PASS HTTP dependency compatibility: body parsing, size limits, image filtering, log escaping and account-scoped invitation limits');
   } finally {
     server.closeAllConnections();
     await new Promise(resolve => server.close(resolve));

@@ -376,8 +376,8 @@ export class CoupleService {
     throw new AppError('Failed to generate unique invite code', 500);
   }
   private async dto(s: CoupleSessionRecord) {
-    const profiles = await queryPostgres<any>(
-      'select id,email,display_name,avatar_url from profiles where id=any($1::uuid[])',
+    const profiles = await queryPostgres<{ id: string; display_name: string | null; avatar_url: string | null }>(
+      'select id,display_name,avatar_url from profiles where id=any($1::uuid[])',
       [s.memberIds],
     );
     const by = new Map(
@@ -386,7 +386,6 @@ export class CoupleService {
         {
           _id: x.id,
           id: x.id,
-          email: x.email,
           displayName: x.display_name,
           avatarUrl: x.avatar_url,
         },

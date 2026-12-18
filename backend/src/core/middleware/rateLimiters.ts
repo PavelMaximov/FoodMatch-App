@@ -61,6 +61,15 @@ export const coupleRateLimiter = rateLimit({
   handler: jsonHandler
 });
 
+export const coupleJoinRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: getRateLimitKey,
+  handler: jsonHandler
+});
+
 export const uploadRateLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 20,
