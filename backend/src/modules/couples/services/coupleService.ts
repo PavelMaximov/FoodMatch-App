@@ -18,6 +18,7 @@ export {
   normalizeCoupleFilterStatePayload,
 } from '../domain/coupleFilterPolicy';
 export type JoinSessionOptions = { replaceEmptyCurrentSession?: boolean };
+const inviteLifetimeMs = 24 * 60 * 60 * 1000;
 const idle = () => ({
   requestedBy: [],
   status: 'idle',
@@ -94,6 +95,12 @@ export class CoupleService {
       );
     if (target.memberIds.length >= 2)
       throw new AppError('This session is already full.', 409, 'SESSION_FULL');
+    if (Date.now() >= target.createdAt.getTime() + inviteLifetimeMs)
+      throw new AppError(
+        'This invite code has expired. Ask the host to create a new session.',
+        410,
+        'INVITE_CODE_EXPIRED',
+      );
     if (await domainRepositories.soloSessions.findActive(userId))
       throw new AppError(
         'Please finish or leave your solo session before joining a pair session.',
@@ -376,8 +383,8 @@ export class CoupleService {
     throw new AppError('Failed to generate unique invite code', 500);
   }
   private async dto(s: CoupleSessionRecord) {
-    const profiles = await queryPostgres<any>(
-      'select id,email,display_name,avatar_url from profiles where id=any($1::uuid[])',
+    const profiles = await queryPostgres<{ id: string; display_name: string | null; avatar_url: string | null }>(
+      'select id,display_name,avatar_url from profiles where id=any($1::uuid[])',
       [s.memberIds],
     );
     const by = new Map(
@@ -386,7 +393,6 @@ export class CoupleService {
         {
           _id: x.id,
           id: x.id,
-          email: x.email,
           displayName: x.display_name,
           avatarUrl: x.avatar_url,
         },

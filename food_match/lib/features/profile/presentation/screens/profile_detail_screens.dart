@@ -584,34 +584,118 @@ class ProfileSettingsScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _confirmDelete(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
+  Future<void> _confirmDelete(BuildContext context) {
+    final auth = context.read<AuthProvider>();
+    return showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(context.tr('Delete Account?')),
-        content: Text(
-          context.tr(
-            'This action would permanently delete your account and data.',
+      barrierDismissible: false,
+      builder: (context) => _DeleteAccountDialog(
+        auth: auth,
+        authBoundary: auth.authBoundaryVersion,
+      ),
+    );
+  }
+}
+
+class _DeleteAccountDialog extends StatefulWidget {
+  const _DeleteAccountDialog({required this.auth, required this.authBoundary});
+
+  final AuthProvider auth;
+  final int authBoundary;
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  final _password = TextEditingController();
+  bool _deleting = false;
+  String? _error;
+
+  Future<void> _delete() async {
+    if (_deleting) return;
+    if (_password.text.isEmpty) {
+      setState(() => _error = 'Enter your current password.');
+      return;
+    }
+    setState(() {
+      _deleting = true;
+      _error = null;
+    });
+    final error = await widget.auth.deleteAccount(
+      _password.text,
+      widget.authBoundary,
+    );
+    if (!mounted) return;
+    if (error == null) {
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() {
+      _deleting = false;
+      _error = error;
+    });
+  }
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_deleting,
+    child: AlertDialog(
+      scrollable: true,
+      title: Text(context.tr('Delete Account?')),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            context.tr(
+              'This action would permanently delete your account and data.',
+            ),
           ),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(context.tr('Cancel')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(
-              context.tr('Delete Account'),
-              style: TextStyle(color: Colors.red),
+          const SizedBox(height: 12),
+          Text(context.tr('Manage any active subscription in your app store.')),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _password,
+            enabled: !_deleting,
+            obscureText: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            onSubmitted: (_) => _delete(),
+            decoration: InputDecoration(
+              labelText: context.tr('Current password'),
+              errorText: _error == null ? null : context.tr(_error!),
+              errorMaxLines: 3,
             ),
           ),
         ],
       ),
-    );
-    if (confirmed == true && context.mounted)
-      _notice(context, 'Account deletion is not available yet.');
-  }
+      actions: [
+        TextButton(
+          onPressed: _deleting ? null : () => Navigator.pop(context),
+          child: Text(context.tr('Cancel')),
+        ),
+        TextButton(
+          onPressed: _deleting ? null : _delete,
+          child: _deleting
+              ? const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(
+                  context.tr('Delete Account'),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+        ),
+      ],
+    ),
+  );
 }
 
 class AboutFoodMatchScreen extends StatelessWidget {

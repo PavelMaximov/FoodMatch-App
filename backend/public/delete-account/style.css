@@ -1,0 +1,25 @@
+:root {
+  color-scheme: dark;
+  color: #f5ebe6;
+  background: #17110e;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+main { max-width: 32rem; margin: 4rem auto; padding: 0 1.25rem; }
+h1 { line-height: 1.15; }
+form { margin-top: 2rem; }
+label { display: block; margin: 1rem 0; }
+input:not([type="checkbox"]) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: .35rem;
+  padding: .65rem;
+}
+button { background: #ff7145; color: #17110e; font-weight: 650; }
+input:not([type="checkbox"]), button {
+  border: 1px solid #9a7f71;
+  border-radius: .5rem;
+  font: inherit;
+  padding: .65rem;
+}
+button:disabled { opacity: .65; }

@@ -1407,6 +1407,8 @@ class CoupleProvider extends ChangeNotifier {
     if (e is ApiException) {
       return switch (e.code) {
         'INVALID_INVITE_CODE' => invalidInviteCodeMessage,
+        'INVITE_CODE_EXPIRED' =>
+          'This invite code has expired. Ask the host to create a new session.',
         'SESSION_FULL' => sessionFullMessage,
         'SESSION_INACTIVE' => sessionInactiveMessage,
         'ALREADY_IN_TARGET_SESSION' => activeSessionMessage,

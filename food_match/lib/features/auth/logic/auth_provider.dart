@@ -240,6 +240,34 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<String?> deleteAccount(String password, int expectedBoundary) async {
+    if (!isCurrentAuthBoundary(expectedBoundary)) {
+      return 'Account changed. Please try again.';
+    }
+    try {
+      await _repository.deleteAccount(password);
+    } on ApiException catch (error) {
+      if (error.code == 'ACCOUNT_CREDENTIALS_INVALID') {
+        return 'Your password is incorrect.';
+      }
+      return 'Could not delete your account. Please try again.';
+    } catch (_) {
+      return 'Could not delete your account. Please try again.';
+    }
+
+    if (isCurrentAuthBoundary(expectedBoundary)) {
+      try {
+        await _repository.logout();
+      } catch (_) {
+        // The account and refresh sessions were already deleted on the server.
+      } finally {
+        await _clearAuthState();
+        if (!_disposed) notifyListeners();
+      }
+    }
+    return null;
+  }
+
   Future<void> _notifyPairDisconnectBeforeLogout() async {
     try {
       AppLogger.info('[PairLifecycle] logout -> partner-disconnect requested');
