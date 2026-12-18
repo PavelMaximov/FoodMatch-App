@@ -1,4 +1,5 @@
 import 'package:shared_preferences/shared_preferences.dart';
+import 'core/links/password_recovery_link.dart';
 import 'core/links/session_invitation.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/locale_controller.dart';
@@ -12,6 +13,7 @@ import 'core/theme/theme_controller.dart';
 import 'core/widgets/app_pending_overlay.dart';
 import 'core/utils/logger.dart';
 import 'features/auth/logic/auth_provider.dart';
+import 'features/auth/logic/password_recovery.dart';
 import 'features/couple/logic/couple_provider.dart';
 import 'features/onboarding/data/onboarding_storage.dart';
 import 'features/onboarding/presentation/screens/onboarding_screen.dart';
@@ -64,14 +66,14 @@ class _FoodMatchAppState extends State<FoodMatchApp>
     );
     _auth.addListener(_scheduleInvitationDelivery);
 
-    _initializeInvitationLinks();
+    _initializeIncomingLinks();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _bootstrapApp();
     });
   }
 
-  Future<void> _initializeInvitationLinks() async {
+  Future<void> _initializeIncomingLinks() async {
     try {
       try {
         await _invitations.restore();
@@ -81,18 +83,35 @@ class _FoodMatchAppState extends State<FoodMatchApp>
       if (!mounted) return;
       final links = _appLinks;
       bool receivedLiveInvitation = false;
+      bool receivedLiveRecovery = false;
       _deepLinkSubscription = links.uriLinkStream.listen((uri) {
-        if (invitationCode(uri) != null) receivedLiveInvitation = true;
-        _receiveInvitation(uri);
-      }, onError: (Object _) => AppLogger.info('[Invite] link unavailable'));
+        if (isPasswordRecoveryRoute(uri)) {
+          receivedLiveRecovery = true;
+          unawaited(_receiveRecoveryLink(uri));
+        } else {
+          if (invitationCode(uri) != null) receivedLiveInvitation = true;
+          unawaited(_receiveInvitation(uri));
+        }
+      }, onError: (Object _) => AppLogger.info('[Links] link unavailable'));
       final initial = await links.getInitialLink();
-      if (initial != null && mounted && !receivedLiveInvitation) {
-        await _receiveInvitation(initial);
+      if (initial != null && mounted) {
+        if (isPasswordRecoveryRoute(initial)) {
+          if (!receivedLiveRecovery) await _receiveRecoveryLink(initial);
+        } else if (!receivedLiveInvitation) {
+          await _receiveInvitation(initial);
+        }
       }
       _scheduleInvitationDelivery();
     } catch (_) {
       AppLogger.info('[Invite] unable to restore invitation');
     }
+  }
+
+  Future<void> _receiveRecoveryLink(Uri uri) async {
+    final recovery = context.read<PasswordRecovery>();
+    final path = _router.routeInformationProvider.value.uri.path;
+    if (path != '/reset-password') _router.go('/reset-password');
+    await recovery.open(uri);
   }
 
   Future<void> _receiveInvitation(Uri uri) async {
@@ -110,7 +129,8 @@ class _FoodMatchAppState extends State<FoodMatchApp>
       _hasLoadedOnboardingState &&
       _hasCompletedOnboarding &&
       _auth.isAuthenticated &&
-      !_auth.needsEmailVerification;
+      !_auth.needsEmailVerification &&
+      _router.routeInformationProvider.value.uri.path != '/reset-password';
 
   void _scheduleInvitationDelivery() {
     if (!mounted || _inviteDeliveryScheduled) return;
