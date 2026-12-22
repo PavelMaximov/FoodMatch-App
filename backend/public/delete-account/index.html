@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta name="foodmatch-api-origin" content="">
+  <title>Delete your FoodMatch account</title>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./delete-account.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Delete your FoodMatch account</h1>
+    <p>Sign in below to permanently delete your account, profile, uploads and personal activity.
+      Manage any active subscription in your app store. FoodMatch keeps a detached purchase
+      identifier to prevent a purchase from being claimed twice.</p>
+    <form method="post" id="delete-account-form" hidden>
+      <label>Email <input required name="email" type="email" autocomplete="username"></label>
+      <label>Password <input required name="password" type="password" autocomplete="current-password"></label>
+      <label class="confirmation"><input required type="checkbox">
+        I understand that account deletion is permanent.</label>
+      <button type="submit">Delete my account</button>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+    <noscript>Enable JavaScript to delete your account on this page.</noscript>
+  </main>
+</body>
+</html>

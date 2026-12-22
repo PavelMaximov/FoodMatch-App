@@ -18,6 +18,7 @@ export {
   normalizeCoupleFilterStatePayload,
 } from '../domain/coupleFilterPolicy';
 export type JoinSessionOptions = { replaceEmptyCurrentSession?: boolean };
+const inviteLifetimeMs = 24 * 60 * 60 * 1000;
 const idle = () => ({
   requestedBy: [],
   status: 'idle',
@@ -94,6 +95,12 @@ export class CoupleService {
       );
     if (target.memberIds.length >= 2)
       throw new AppError('This session is already full.', 409, 'SESSION_FULL');
+    if (Date.now() >= target.createdAt.getTime() + inviteLifetimeMs)
+      throw new AppError(
+        'This invite code has expired. Ask the host to create a new session.',
+        410,
+        'INVITE_CODE_EXPIRED',
+      );
     if (await domainRepositories.soloSessions.findActive(userId))
       throw new AppError(
         'Please finish or leave your solo session before joining a pair session.',
