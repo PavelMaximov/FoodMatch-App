@@ -39,6 +39,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        id: checkout
         with:
           persist-credentials: false
       - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
@@ -49,7 +50,7 @@ jobs:
         working-directory: backend
         run: npm audit --audit-level=moderate
       - name: Audit Flutter dependencies
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
           OSV_VERSION: '2.8.0'
           OSV_SHA256: '8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494'
