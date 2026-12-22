@@ -24,7 +24,7 @@ export class EntitlementService {
     // Authorization may deny access on failure, but client resolution must use
     // the strict path so an outage is never mistaken for confirmed Free.
     try { return await this.resolveEffectiveEntitlements(userId, now); }
-    catch(error){console.error('[Entitlements] resolution failed; denying Premium',error);return this.compute(null,[],now);}
+    catch{console.error('[Entitlements] resolution failed; denying Premium');return this.compute(null,[],now);}
   }
   compute(subscription:SubscriptionRecord|null,grants:RewardedGrantRecord[]=[],now=new Date()):EffectiveEntitlements{
     const status=subscription?.status??'none';

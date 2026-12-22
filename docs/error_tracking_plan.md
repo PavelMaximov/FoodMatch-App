@@ -46,3 +46,15 @@ No crash/error SDK is installed for the MVP in Sprint 15. This document records 
 - Scrub request headers and bodies before sending breadcrumbs.
 - Prefer endpoint templates (`GET /api/dishes`) over full query strings when queries may include user-entered search text.
 - Keep opt-out/deletion requirements aligned with store/privacy policy decisions before production release.
+
+## Current logging boundary
+
+The backend request log records registered Express route templates, status and
+duration. Request query strings, route parameter values, headers and bodies
+are excluded. Flutter debug logging omits query strings, fragments, raw
+response bodies and exception messages. Supabase SDK debug output is disabled.
+
+Before enabling a reporting integration, apply the same rules to breadcrumbs
+and events. Exclude entire recovery URLs, PKCE codes, invitation codes and
+authorization headers. Configure any hosting proxy to log the route path
+without query strings, especially for authentication and invitation pages.

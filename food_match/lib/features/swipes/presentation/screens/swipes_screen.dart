@@ -89,7 +89,8 @@ class _SwipesScreenState extends State<SwipesScreen>
   final SwipeActionController _cardActions = SwipeActionController();
   final SwipeEffectScheduler _effects = SwipeEffectScheduler();
   late final SwipePollingController _polling = SwipePollingController(
-    onError: (error, stack) => debugPrint('[SwipePolling] $error'),
+    onError: (error, stack) =>
+        debugPrint('[SwipePolling] ${error.runtimeType}'),
   );
   bool _isSwipeTransitionActive = false;
 
@@ -664,7 +665,7 @@ class _SwipesScreenState extends State<SwipesScreen>
         '[PageLoad] success page=Swipe items=${swipeProvider.deck.length}',
       );
     } catch (e) {
-      debugPrint('[PageLoad] error page=Swipe error=$e');
+      debugPrint('[PageLoad] error page=Swipe error=${e.runtimeType}');
       if (mounted && isCurrent()) {
         setState(
           () => _initialSessionError =
@@ -984,7 +985,9 @@ class _SwipesScreenState extends State<SwipesScreen>
         'session=${result['sessionId'] ?? 'none'}',
       );
     } catch (error) {
-      debugPrint('[ResumeChoice] abandon solo failed error=$error');
+      debugPrint(
+        '[ResumeChoice] abandon solo failed error=${error.runtimeType}',
+      );
       if (!mounted) {
         return;
       }
@@ -1039,7 +1042,9 @@ class _SwipesScreenState extends State<SwipesScreen>
         );
       }
     } catch (e) {
-      debugPrint('[PreviousSetup] load failed mode=$mode error=$e');
+      debugPrint(
+        '[PreviousSetup] load failed mode=$mode error=${e.runtimeType}',
+      );
     }
     return null;
   }

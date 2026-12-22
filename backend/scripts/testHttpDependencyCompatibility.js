@@ -2,7 +2,7 @@
 require('ts-node/register');
 const assert = require('node:assert/strict');
 const express = require('express');
-const morgan = require('morgan');
+const { requestTiming } = require('../src/core/middleware/requestTiming');
 const { imageUpload, mapMulterError, requireUploadedImage } = require('../src/modules/uploads/middleware/uploadMiddleware');
 
 const { coupleJoinRateLimiter } = require('../src/core/middleware/rateLimiters');
@@ -12,26 +12,30 @@ const { generateInviteCode } = require('../src/core/utils/inviteCode');
 async function main() {
   const app = express();
   const logs = [];
-  app.use(morgan(':remote-user :method :url', { stream: { write: line => logs.push(line) } }));
+  const log = console.log;
+  console.log = line => logs.push(String(line));
+  app.use(requestTiming);
+  const routes = express.Router();
   app.use(express.json({ limit: '200kb' }));
   app.use(express.urlencoded({ extended: false, limit: '50kb' }));
-  app.post('/echo', (req, res) => res.json(req.body));
-  app.post('/upload', imageUpload.single('file'), (req, res) => {
+  routes.post('/echo', (req, res) => res.json(req.body));
+  routes.post('/upload', imageUpload.single('file'), (req, res) => {
     const file = requireUploadedImage(req.file);
     res.json({ size: file.size, name: file.originalname });
   });
   // The stub supplies trusted test identities without calling the auth provider.
-  app.post('/join/:account', (req, _res, next) => {
+  routes.post('/join/:account', (req, _res, next) => {
     req.userId = req.params.account;
     next();
   }, noStore, coupleJoinRateLimiter, (_req, res) => res.sendStatus(204));
+  app.use('/api', routes);
   app.use((error, _req, res, _next) => {
     const mapped = mapMulterError(error);
     res.status(mapped.statusCode || mapped.status || 400).json({ code: mapped.code });
   });
   const server = app.listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
-  const url = `http://127.0.0.1:${server.address().port}`;
+  const url = `http://127.0.0.1:${server.address().port}/api`;
   async function upload(name, type, size) {
     const form = new FormData();
     form.append('file', new Blob([new Uint8Array(size)], { type }), name);
@@ -56,9 +60,12 @@ async function main() {
     response = await upload('large.png', 'image/png', 5 * 1024 * 1024 + 1);
     assert.equal(response.status, 413);
     assert.equal((await response.json()).code, 'IMAGE_TOO_LARGE');
-    await fetch(`${url}/echo`, { method: 'POST', headers: { Authorization: `Basic ${Buffer.from('user\u2028forged:password').toString('base64')}`, 'Content-Type': 'application/json' }, body: '{}' });
-    assert(logs.length >= 9);
-    assert(logs.every(line => !line.includes('\u2028') && !line.includes('\r') && !line.slice(0, -1).includes('\n')));
+    response = await fetch(`${url}/echo?code=example-recovery-value`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer example-header-value', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: 'example-body-value' }),
+    });
+    assert.equal(response.status, 200);
     assert.match(generateInviteCode(), /^[A-HJ-NP-Z2-9]{6}$/);
     for (let attempt = 0; attempt < 10; attempt++) {
       const allowed = await fetch(`${url}/join/test-account-a`, { method: 'POST' });
@@ -70,8 +77,14 @@ async function main() {
     assert.equal((await limited.json()).code, 'RATE_LIMITED');
     const otherAccount = await fetch(`${url}/join/test-account-b`, { method: 'POST' });
     assert.equal(otherAccount.status, 204);
-    console.log('PASS HTTP dependency compatibility: body parsing, size limits, image filtering, log escaping and account-scoped invitation limits');
+    assert(logs.some(line => line.includes('POST /api/join/:account 204')));
+    assert(logs.some(line => line.includes('POST /api/echo 200')));
+    for (const value of ['example-recovery-value', 'example-header-value', 'example-body-value', 'test-account-a']) {
+      assert(logs.every(line => !line.includes(value)));
+    }
+    log('PASS HTTP compatibility, metadata-only request logging and account-scoped invitation limits');
   } finally {
+    console.log = log;
     server.closeAllConnections();
     await new Promise(resolve => server.close(resolve));
   }
