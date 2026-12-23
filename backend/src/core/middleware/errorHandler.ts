@@ -30,7 +30,7 @@ export function errorHandler(err: Error, _req: Request, res: Response, _next: Ne
 
 
   if (isDuplicateKeyError(err)) {
-    console.warn('[ErrorHandler] duplicate key conflict', err);
+    console.warn('[ErrorHandler] duplicate key conflict');
     res.status(409).json({
       error: 'Conflict',
       message: 'This item already exists.',
@@ -40,8 +40,7 @@ export function errorHandler(err: Error, _req: Request, res: Response, _next: Ne
   }
 
   if (isMissingSupabaseProfileError(err)) {
-    const userId = profileUserId(err) ?? 'unknown';
-    console.error(`[AuthProfile] missing profile before domain write user=${userId}`);
+    console.error('[AuthProfile] missing profile before domain write');
     console.error('[AuthProfile] hint=Run repair:supabase-profiles or verify profile upsert uses the same DB as domain repositories.');
     res.status(500).json({
       error: 'User profile is not ready',
@@ -56,7 +55,7 @@ export function errorHandler(err: Error, _req: Request, res: Response, _next: Ne
     return;
   }
 
-  console.error(err);
+  console.error('[ErrorHandler] unexpected request error');
   res.status(500).json({
     error: 'Server is not available right now. Please try again later.',
     message: 'Server is not available right now. Please try again later.',
@@ -72,12 +71,6 @@ function isMissingSupabaseProfileError(error: unknown): boolean {
     postgres.constraint?.includes('created_by_fkey') ||
     postgres.detail?.includes('is not present in table "profiles"')
   );
-}
-
-function profileUserId(error: unknown): string | null {
-  const detail = typeof error === 'object' && error !== null && 'detail' in error
-    ? String((error as { detail?: unknown }).detail ?? '') : '';
-  return detail.match(/Key \([^)]*\)=\(([^)]+)\)/)?.[1] ?? null;
 }
 
 function isDuplicateKeyError(error: unknown): boolean {

@@ -49,11 +49,9 @@ export class SupabaseProfileService {
          returning id,email,display_name,avatar_url,measurement_system_preference,created_at,updated_at`,
         [user.id, email, displayName, avatarUrl]
       );
-      console.info(`[AuthProfile] ensured user=${user.id} source=domain-db`);
       return this.mapProfile(result.rows[0], email, displayName);
-    } catch (error) {
-      console.error(`[AuthProfile] ensure failed user=${user.id}`, error);
-      console.error(`[AuthProfile] missing profile before domain write user=${user.id}`);
+    } catch {
+      console.error('[AuthProfile] could not ensure profile');
       console.error('[AuthProfile] hint=Run repair:supabase-profiles or verify profile upsert uses the same DB as domain repositories.');
       throw new AppError('User profile is not ready', 500, 'SUPABASE_PROFILE_MISSING');
     }

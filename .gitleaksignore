@@ -1,0 +1,4 @@
+# Historical unsigned JWT fixture with an empty signature.
+83971584c2bfb9393cd437b174cbd059f692dcc4:backend/src/scripts/testSupabaseAuthBoundary.ts:jwt:36
+# Historical JWT_SECRET placeholder in the example environment file.
+9e72dfe77467a036f97c99dd8eb94ae49415e70e:backend/.env.example:generic-api-key:4

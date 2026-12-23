@@ -84,7 +84,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
           .toList();
       debugPrint('[Recipes] first5.tags=$firstFiveTags');
     } catch (e) {
-      debugPrint('[PageLoad] error page=Recipes error=$e');
+      debugPrint('[PageLoad] error page=Recipes error=${e.runtimeType}');
       if (!mounted || generation != _loadGeneration) {
         return;
       }

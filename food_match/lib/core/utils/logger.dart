@@ -3,8 +3,6 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 class AppLogger {
-  static const int _maxBodyLogChars = 1200;
-
   static void api(
     String method,
     String url, {
@@ -15,12 +13,7 @@ class AppLogger {
   }) {
     if (!kDebugMode) return;
 
-    final Uri? uri = Uri.tryParse(url);
-    final String path = uri == null
-        ? url
-        : uri.hasQuery
-            ? '${uri.path}?${uri.query}'
-            : uri.path;
+    final String path = Uri.tryParse(url)?.path ?? '[invalid URL]';
 
     if (statusCode == null) {
       debugPrint('🌐 $method $path');
@@ -34,21 +27,13 @@ class AppLogger {
     debugPrint('$icon $statusCode$duration $path$error');
 
     final String? summary = _bodySummary(path, body);
-    if (summary != null) {
-      debugPrint('   ↳ Body summary: $summary');
-      return;
-    }
-
-    final String? safeBody = _safeBody(body);
-    if (safeBody != null) {
-      debugPrint('   ↳ Body: $safeBody');
-    }
+    if (summary != null) debugPrint('   ↳ Body summary: $summary');
   }
 
   static void error(String message, [dynamic error]) {
     if (kDebugMode) {
       debugPrint('❌ $message');
-      if (error != null) debugPrint('   ↳ $error');
+      if (error != null) debugPrint('   ↳ ${error.runtimeType}');
     }
   }
 
@@ -68,7 +53,8 @@ class AppLogger {
           path.contains('/api/auth/register') ||
           path.contains('/api/auth/refresh')) {
         final bool hasUser = decoded['user'] is Map<String, dynamic>;
-        final bool hasTokens = decoded.containsKey('refreshToken') ||
+        final bool hasTokens =
+            decoded.containsKey('refreshToken') ||
             decoded.containsKey('accessToken') ||
             decoded.containsKey('token');
         return 'authResponse user=${hasUser ? 'present' : 'missing'} tokens=${hasTokens ? 'present_masked' : 'absent'}';
@@ -76,7 +62,9 @@ class AppLogger {
 
       if (path.contains('/api/auth/me')) {
         final dynamic user = decoded['user'] ?? decoded;
-        return user is Map<String, dynamic> ? 'authMe user=present' : 'authMe user=unknown';
+        return user is Map<String, dynamic>
+            ? 'authMe user=present'
+            : 'authMe user=unknown';
       }
 
       final dynamic dishes = decoded['dishes'];
@@ -101,7 +89,8 @@ class AppLogger {
       if (deckDishes is List<dynamic>) return 'deckDishes=${deckDishes.length}';
 
       if (path.contains('/api/couples/deck/prepare')) {
-        final dynamic preparedDishes = decoded['preparedDeck'] is Map<String, dynamic>
+        final dynamic preparedDishes =
+            decoded['preparedDeck'] is Map<String, dynamic>
             ? (decoded['preparedDeck'] as Map<String, dynamic>)['dishes']
             : decoded['dishes'];
         if (preparedDishes is List<dynamic>) {
@@ -112,28 +101,5 @@ class AppLogger {
       return null;
     }
     return null;
-  }
-
-  static String? _safeBody(String? body) {
-    if (body == null || body.isEmpty) return null;
-    final String masked = body
-        .replaceAll(
-          RegExp(r'eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+'),
-          '[JWT_MASKED]',
-        )
-        .replaceAll(
-          RegExp(r'("password"\s*:\s*").*?"', caseSensitive: false),
-          r'$1[MASKED]"',
-        )
-        .replaceAll(
-          RegExp(
-            r'("(?:accessToken|refreshToken|token|authorization)"\s*:\s*").*?"',
-            caseSensitive: false,
-          ),
-          r'$1[MASKED]"',
-        );
-    if (masked.length <= _maxBodyLogChars) return masked;
-    final String preview = masked.substring(0, _maxBodyLogChars);
-    return '<truncated length=${masked.length} preview="$preview…">';
   }
 }

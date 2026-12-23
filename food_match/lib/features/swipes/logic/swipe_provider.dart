@@ -260,7 +260,7 @@ class SwipeProvider extends ChangeNotifier {
         return true;
       }
     } catch (e) {
-      debugPrint('[SoloSwipe] active load failed $e');
+      debugPrint('[SoloSwipe] active load failed ${e.runtimeType}');
     }
     return false;
   }
@@ -274,7 +274,7 @@ class SwipeProvider extends ChangeNotifier {
         return true;
       }
     } catch (e) {
-      debugPrint('[SoloSwipe] resumable load failed $e');
+      debugPrint('[SoloSwipe] resumable load failed ${e.runtimeType}');
     }
     return false;
   }
@@ -627,7 +627,7 @@ class SwipeProvider extends ChangeNotifier {
       }
       debugPrint('[Cache] prepared deck not ready; cache not used');
     } catch (e) {
-      debugPrint('[PreparedDeck] load existing failed $e');
+      debugPrint('[PreparedDeck] load existing failed ${e.runtimeType}');
     } finally {
       _existingPreparedDeckLoadFuture = null;
     }

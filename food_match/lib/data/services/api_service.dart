@@ -460,9 +460,7 @@ class ApiService {
   String? _friendlyErrorType(String endpoint, http.Response response) {
     if (response.statusCode >= 200 && response.statusCode < 300) return null;
     if (response.statusCode == 401) {
-      return _isAuthEndpoint(endpoint)
-          ? _extractErrorMessage(response)
-          : 'session_expired';
+      return _isAuthEndpoint(endpoint) ? 'auth_rejected' : 'session_expired';
     }
     if (response.statusCode == 404) return 'not_found';
     if (response.statusCode == 409) return 'conflict';

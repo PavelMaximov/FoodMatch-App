@@ -84,8 +84,8 @@ export async function uploadImage(input: UploadImageInput): Promise<NormalizedUp
     });
 
     return normalizeUploadResult(result);
-  } catch (error) {
-    console.error('[Uploads] Cloudinary upload failed', safeCloudinaryLog(error));
+  } catch {
+    console.error('[Uploads] Cloudinary upload failed');
     throw new AppError('Image upload failed. Please try again.', 500, 'CLOUDINARY_UPLOAD_FAILED');
   }
 }
@@ -99,8 +99,8 @@ export async function deleteImage(publicId: string): Promise<void> {
 
   try {
     await cloudinary.uploader.destroy(publicId, { resource_type: 'image' });
-  } catch (error) {
-    console.error('[Uploads] Cloudinary delete failed', safeCloudinaryLog(error));
+  } catch {
+    console.error('[Uploads] Cloudinary delete failed');
     throw new AppError('Image deletion failed. Please try again.', 500, 'CLOUDINARY_DELETE_FAILED');
   }
 }
@@ -151,12 +151,4 @@ function normalizeUploadResult(result: UploadApiResponse): NormalizedUploadResul
     format: result.format,
     bytes: result.bytes
   };
-}
-
-function safeCloudinaryLog(error: unknown): Record<string, unknown> {
-  if (error instanceof Error) {
-    return { name: error.name, message: error.message };
-  }
-
-  return { message: 'Unknown Cloudinary error' };
 }
