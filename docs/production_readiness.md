@@ -8,7 +8,7 @@ The backend service role performs the current API data path. RLS is direct-clien
 ## Configuration and running
 Backend production requires `NODE_ENV`, `PORT`, `DATA_STORE=supabase`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_URL`, and explicit `CORS_ORIGINS`. `JWT_SECRET` is legacy-only, not used to validate Supabase tokens. Never put service-role or database credentials in Flutter.
 
-Flutter requires `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `API_BASE_URL`. Missing/invalid values show a safe English configuration screen.
+Flutter requires `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `API_BASE_URL`. Missing/invalid values show a localized startup message.
 
 Physical Android:
 ```sh
@@ -19,7 +19,7 @@ Android emulator: `API_BASE_URL=http://10.0.2.2:4000`. Web/desktop: `API_BASE_UR
 Do not mix hosted Auth with local DB: local Studio is separate from cloud. Use `npx supabase@latest db push --workdir ..` for cloud migrations and the cloud DB connection in the backend for phone QA.
 
 ## Checks
-`npm run check:backend` is the environment-independent pre-merge gate. With configured Supabase, also run schema, RLS, full validation, Postgres runtime, and production-readiness checks in the deploy checklist. Missing QA tokens are explicitly skipped, never counted as passes.
+`npm run check:backend` is the environment-independent pre-merge gate. With configured Supabase, also run schema, RLS and production-readiness checks in the deploy checklist. Missing QA tokens are explicitly skipped, never counted as passes.
 
 ## Common errors
 - Invalid issuer / `SUPABASE_TOKEN_INVALID`: Auth and backend target different projects.

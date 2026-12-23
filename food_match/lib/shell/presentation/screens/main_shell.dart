@@ -320,8 +320,9 @@ class _MainShellState extends State<MainShell>
     if (!mounted) return;
     final CoupleProvider coupleProvider = context.read<CoupleProvider>();
     if (coupleProvider.nextIncomingInvitation?.deliveryKey !=
-        invitation.deliveryKey)
+        invitation.deliveryKey) {
       return;
+    }
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,

@@ -5,7 +5,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/theme/theme_extensions.dart';
-import '../../../../core/utils/snackbar_utils.dart';
+import 'package:food_match/core/theme/notification_theme.dart';
+import 'package:food_match/core/utils/food_match_notifications.dart';
+
 import '../../../../data/models/couple.dart';
 import '../../../auth/logic/auth_provider.dart';
 import '../../../couple/logic/couple_provider.dart';
@@ -102,7 +104,7 @@ class SessionSettingsSheet extends StatelessWidget {
     await coupleProvider.leaveCouple();
     if (!context.mounted) return;
     if (coupleProvider.error != null) {
-      SnackBarUtils.showError(context, coupleProvider.error!);
+      FoodMatchNotifications.show(context, type: FoodMatchNotificationType.error, title: coupleProvider.error!);
       return;
     }
     context.read<SwipeProvider>().clearPreparedDeck();
@@ -566,7 +568,7 @@ class _CopyPill extends StatelessWidget {
           ? null
           : () {
               Clipboard.setData(ClipboardData(text: inviteCode));
-              SnackBarUtils.showSuccess(context, 'Code copied!');
+              FoodMatchNotifications.show(context, type: FoodMatchNotificationType.success, title: 'Invite code copied');
             },
       borderRadius: BorderRadius.circular(20),
       child: Container(

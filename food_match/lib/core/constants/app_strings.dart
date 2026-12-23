@@ -68,8 +68,7 @@ class AppStrings {
   static const String matches = 'Matches';
   static const String matchesWith = 'with';
   static const String noMatchesYet = 'No matches yet';
-  static const String swipeTogether =
-      'Swipe dishes together with your partner';
+  static const String swipeTogether = 'Swipe dishes together with your partner';
   static const String congratulations = 'Congratulations';
   static const String youHaveA = 'You have a';
   static const String match = 'Match!';
@@ -84,8 +83,7 @@ class AppStrings {
   static const String cooking = 'Cooking';
   static const String servings = 'servings';
   static const String minutes = 'min.';
-  static const String recipeNotAvailable =
-      'Recipe not available for this dish';
+  static const String recipeNotAvailable = 'Recipe not available for this dish';
 
   // Add Dish
   static const String addYourDish = 'Add your dish';
@@ -116,9 +114,12 @@ class AppStrings {
 
   // Errors
   static const String unexpectedError = 'Unexpected error occurred';
-  static const String requestTimeout = 'Connection is taking too long. Please try again.';
-  static const String noInternet = 'Server is not available right now. Please try again later.';
-  static const String serverError = 'Server is not available right now. Please try again later.';
+  static const String requestTimeout =
+      'Connection is taking too long. Please try again.';
+  static const String noInternet =
+      'Check your internet connection and try again.';
+  static const String serverError =
+      'Server is not available right now. Please try again later.';
   static const String unknownError = 'Something went wrong. Please try again.';
   static const String error = 'Error';
   static const String retry = 'Retry';

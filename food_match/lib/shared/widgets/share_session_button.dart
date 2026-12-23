@@ -1,3 +1,5 @@
+import 'package:food_match/core/theme/notification_theme.dart';
+import 'package:food_match/core/utils/food_match_notifications.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/links/session_invitation.dart';
@@ -28,12 +30,10 @@ class _ShareSessionButtonState extends State<ShareSessionButton> {
       });
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              context.tr('Unable to share. Copy the invitation code instead.'),
-            ),
-          ),
+        FoodMatchNotifications.show(
+          context,
+          type: FoodMatchNotificationType.error,
+          title: 'Unable to share. Copy the invitation code instead.',
         );
       }
     } finally {

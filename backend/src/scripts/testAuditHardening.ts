@@ -34,6 +34,8 @@ async function main() {
     const admin=getSupabaseAdminClient().auth.admin;
     const signOut=admin.signOut;
     try {
+      admin.signOut=async(token,scope)=>{assert.equal(token,'access');assert.equal(scope,'local');return {data:null,error:null};};
+      assert.deepEqual(await new AuthService().logout('access'),{success:true});
       let received='';
       admin.signOut=async(token,scope)=>{received=token;assert.equal(scope,'global');return {data:null,error:null};};
       assert.deepEqual(await new AuthService().logoutAll('verified-access-jwt'),{success:true});

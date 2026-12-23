@@ -2,6 +2,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/locale_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:provider/provider.dart';
@@ -48,7 +49,12 @@ Future<void> main() async {
       throw StateError('Missing API_BASE_URL');
     }
     SupabaseConfig.validate();
-    BackendApiConfig.normalizeBaseUrl(configuredApiUrl);
+    final api = BackendApiConfig.normalizeBaseUrl(configuredApiUrl);
+    if (kReleaseMode &&
+        (!api.startsWith('https://') ||
+            !SupabaseConfig.url.startsWith('https://'))) {
+      throw StateError('Release builds require HTTPS');
+    }
   } catch (_) {
     runApp(const _MissingConfigurationApp());
     return;
@@ -364,25 +370,23 @@ class _MissingConfigurationApp extends StatelessWidget {
       builder: (context) => Scaffold(
         body: SafeArea(
           child: Padding(
-            padding: EdgeInsets.all(24),
+            padding: const EdgeInsets.all(24),
             child: Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   Text(
-                    context.tr('Missing app configuration'),
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                    context.tr('FoodMatch can’t start'),
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                  SizedBox(height: 16),
+                  const SizedBox(height: 16),
                   Text(
                     context.tr(
-                      'Run the app with SUPABASE_URL, SUPABASE_ANON_KEY and API_BASE_URL.',
+                      'Update FoodMatch or contact support if this keeps happening.',
                     ),
-                    textAlign: TextAlign.center,
-                  ),
-                  SizedBox(height: 16),
-                  SelectableText(
-                    'flutter run --dart-define=SUPABASE_URL=https://<project-ref>.supabase.co --dart-define=SUPABASE_ANON_KEY=<anon-key> --dart-define=API_BASE_URL=http://<backend-host>:4000',
                     textAlign: TextAlign.center,
                   ),
                 ],

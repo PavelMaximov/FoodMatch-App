@@ -1,3 +1,4 @@
+import 'package:food_match/core/links/public_pages.dart';
 import 'package:food_match/l10n/locale_controller.dart';
 import 'package:food_match/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -26,7 +27,7 @@ class EditProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().currentUser;
     return _DetailScaffold(
-      title: 'Edit Profile',
+      title: 'Account',
       children: <Widget>[
         _ActionCard(
           children: <Widget>[
@@ -34,27 +35,11 @@ class EditProfileScreen extends StatelessWidget {
               icon: Icons.person_outline,
               title: 'Name',
               value: user?.displayName ?? 'Name',
-              onTap: () =>
-                  _notice(context, 'Name editing will be available soon.'),
             ),
             _DetailRow(
               icon: Icons.email_outlined,
               title: 'Email',
               value: user?.email ?? '',
-              onTap: () => _showInfo(
-                context,
-                'Change Email',
-                'Email changes may require confirmation. This feature will be available soon.',
-              ),
-            ),
-            _DetailRow(
-              icon: Icons.lock_outline,
-              title: 'Password',
-              onTap: () => _showInfo(
-                context,
-                'Change Password',
-                'Password change will be available soon.',
-              ),
             ),
           ],
         ),
@@ -172,8 +157,9 @@ class _MatchHistorySessionScreenState extends State<MatchHistorySessionScreen> {
       if (!mounted || generation != _requestGeneration) return;
       setState(() => _session = null);
     } finally {
-      if (mounted && generation == _requestGeneration)
+      if (mounted && generation == _requestGeneration) {
         setState(() => _isLoading = false);
+      }
     }
   }
 
@@ -199,7 +185,7 @@ class _MatchHistorySessionScreenState extends State<MatchHistorySessionScreen> {
       return _DetailScaffold(
         title: 'Session not found',
         children: <Widget>[
-          SizedBox(height: 80),
+          const SizedBox(height: 80),
           Center(
             child: Text(
               context.tr('This match history session is no longer available.'),
@@ -371,26 +357,12 @@ class ProfileSettingsScreen extends StatelessWidget {
       _ActionCard(
         children: <Widget>[
           ListTile(
-            leading: Icon(Icons.workspace_premium_outlined),
+            leading: const Icon(Icons.workspace_premium_outlined),
             title: Text(context.tr('Premium subscription')),
             subtitle: Text(
               context.tr('See your plan and available subscription options.'),
             ),
             onTap: () => context.push('/profile/premium'),
-          ),
-        ],
-      ),
-      const _Header('Notifications'),
-      _ActionCard(
-        children: <Widget>[
-          SwitchListTile(
-            value: false,
-            onChanged: null,
-            secondary: Icon(Icons.notifications_outlined),
-            title: Text(context.tr('Push Notifications')),
-            subtitle: Text(
-              context.tr('Notification controls are coming soon.'),
-            ),
           ),
         ],
       ),
@@ -421,23 +393,23 @@ class ProfileSettingsScreen extends StatelessWidget {
           ),
         ],
       ),
-      const _Header('Privacy & Data'),
-      _ActionCard(
-        children: <Widget>[
-          _DetailRow(
-            icon: Icons.download_outlined,
-            title: 'Export Data',
-            onTap: () =>
-                _notice(context, 'Data export will be available soon.'),
-          ),
-          _DetailRow(
-            icon: Icons.privacy_tip_outlined,
-            title: 'Consent Management',
-            onTap: () =>
-                _notice(context, 'Consent management will be available soon.'),
-          ),
-        ],
-      ),
+      if (PublicPage.enabled) ...[
+        const _Header('Privacy & Data'),
+        _ActionCard(
+          children: [
+            _DetailRow(
+              icon: Icons.privacy_tip_outlined,
+              title: 'Privacy Policy',
+              onTap: () => PublicPage.privacy.open(context),
+            ),
+            _DetailRow(
+              icon: Icons.mail_outline,
+              title: 'Request a copy of my data',
+              onTap: () => PublicPage.support.open(context),
+            ),
+          ],
+        ),
+      ],
       const _Header('Account'),
       _ActionCard(
         children: <Widget>[
@@ -445,7 +417,10 @@ class ProfileSettingsScreen extends StatelessWidget {
             leading: const Icon(Icons.delete_outline, color: Colors.red),
             title: Text(
               context.tr('Delete Account'),
-              style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                color: Colors.red,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _confirmDelete(context),
@@ -538,7 +513,7 @@ class ProfileSettingsScreen extends StatelessWidget {
               ListTile(
                 title: Text(
                   context.tr('Units'),
-                  style: TextStyle(fontWeight: FontWeight.w800),
+                  style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
               ),
               for (final option in MeasurementSystemPreference.values)
@@ -564,7 +539,7 @@ class ProfileSettingsScreen extends StatelessWidget {
             ListTile(
               title: Text(
                 context.tr('Color Theme'),
-                style: TextStyle(fontWeight: FontWeight.w900),
+                style: const TextStyle(fontWeight: FontWeight.w900),
               ),
             ),
             for (final option in ThemeMode.values)
@@ -670,7 +645,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
             onSubmitted: (_) => _delete(),
             decoration: InputDecoration(
               labelText: context.tr('Current password'),
-              errorText: _error == null ? null : context.tr(_error!),
+              errorText: _error == null ? null : context.copy.error(_error!),
               errorMaxLines: 3,
             ),
           ),
@@ -714,14 +689,17 @@ class AboutFoodMatchScreen extends StatelessWidget {
           _DetailRow(
             icon: Icons.policy_outlined,
             title: 'Privacy Policy',
-            onTap: () =>
-                _notice(context, 'Privacy Policy will be available soon.'),
+            onTap: () => PublicPage.privacy.open(context),
           ),
           _DetailRow(
             icon: Icons.description_outlined,
             title: 'Terms of Use',
-            onTap: () =>
-                _notice(context, 'Terms of Use will be available soon.'),
+            onTap: () => PublicPage.terms.open(context),
+          ),
+          _DetailRow(
+            icon: Icons.business_outlined,
+            title: 'Legal notice',
+            onTap: () => PublicPage.imprint.open(context),
           ),
         ],
       ),
@@ -740,22 +718,31 @@ class HelpScreen extends StatelessWidget {
           _DetailRow(
             icon: Icons.mail_outline,
             title: 'Contact Us',
-            onTap: () =>
-                _notice(context, 'Support contact will be available soon.'),
+            onTap: () => PublicPage.support.open(context),
           ),
-          _DetailRow(
-            icon: Icons.star_outline,
-            title: 'Rate Us',
-            onTap: () =>
-                _notice(context, 'Rating will be available after release.'),
+          ExpansionTile(
+            title: Text(context.tr('How do I reset my password?')),
+            children: [
+              ListTile(
+                title: Text(
+                  context.tr(
+                    'Log out, choose Forgot password on the login screen and open the latest email on this device.',
+                  ),
+                ),
+              ),
+            ],
           ),
-          _DetailRow(
-            icon: Icons.share_outlined,
-            title: 'Share App',
-            onTap: () => _notice(
-              context,
-              'App sharing will be available after release.',
-            ),
+          ExpansionTile(
+            title: Text(context.tr('How do I join a session?')),
+            children: [
+              ListTile(
+                title: Text(
+                  context.tr(
+                    'Choose partner mode and enter the six-character code from your partner. Ask for a new code if it expired.',
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -851,25 +838,3 @@ String _themeLabel(ThemeMode mode) => switch (mode) {
   ThemeMode.light => 'Light theme',
   ThemeMode.dark => 'Dark',
 };
-
-void _notice(BuildContext context, String message) =>
-    FoodMatchNotifications.show(
-      context,
-      type: FoodMatchNotificationType.info,
-      title: message,
-    );
-
-Future<void> _showInfo(BuildContext context, String title, String message) =>
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(context.tr(title)),
-        content: Text(context.tr(message)),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(context.tr('OK')),
-          ),
-        ],
-      ),
-    );

@@ -26,7 +26,7 @@ class DishIngredient {
   Map<String, dynamic> toJson() => _$DishIngredientToJson(this);
 }
 
-@JsonSerializable()
+@JsonSerializable(explicitToJson: true)
 class DishComponent {
   const DishComponent({
     required this.ingredient,
@@ -65,7 +65,7 @@ class DishComponent {
   Map<String, dynamic> toJson() => _$DishComponentToJson(this);
 }
 
-@JsonSerializable()
+@JsonSerializable(explicitToJson: true)
 class DishSection {
   const DishSection({
     required this.components,
@@ -112,7 +112,7 @@ class DishNutrition {
   Map<String, dynamic> toJson() => _$DishNutritionToJson(this);
 }
 
-@JsonSerializable()
+@JsonSerializable(explicitToJson: true)
 class Dish {
   const Dish({
     required this.id,
@@ -181,6 +181,17 @@ class Dish {
     final componentTime = prepTimeMinutes + cookTimeMinutes;
     return componentTime > 0 ? componentTime : cookTime;
   }
+
+  int get preparationAndCookingMinutes => prepTimeMinutes + cookTimeMinutes;
+
+  // A legacy cookTime alone is not evidence of resting or chilling.
+  int get waitingMinutes {
+    if (isCustom || prepTimeMinutes <= 0 || cookTimeMinutes < 0) return 0;
+    final gap = totalTimeMinutes - preparationAndCookingMinutes;
+    return gap > 0 ? gap : 0;
+  }
+
+  bool get planAhead => resolvedTotalTimeMinutes >= 150 && waitingMinutes >= 60;
 
   bool get hasTime => resolvedTotalTimeMinutes > 0 || totalTimeTier.isNotEmpty;
   String get totalTimeDisplay {

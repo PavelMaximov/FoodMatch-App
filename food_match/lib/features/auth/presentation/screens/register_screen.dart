@@ -1,6 +1,5 @@
 import 'package:food_match/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -57,79 +56,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
         title: auth.error!,
       );
     }
-  }
-
-  Widget _buildSocialDivider(String text) {
-    return Row(
-      children: <Widget>[
-        Text(
-          context.tr(text),
-          style: GoogleFonts.nunito(
-            fontSize: 13,
-            color: context.fmColors.textSecondary,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(child: Divider(color: context.fmColors.divider, thickness: 1)),
-      ],
-    );
-  }
-
-  Widget _buildSocialButtons() {
-    return Row(
-      children: <Widget>[
-        _buildSocialIcon(
-          child: SvgPicture.asset(
-            'assets/icons/google.svg',
-            width: 18,
-            height: 18,
-            fit: BoxFit.contain,
-            colorFilter: ColorFilter.mode(
-              context.fmColors.textPrimary,
-              BlendMode.srcIn,
-            ),
-          ),
-          onTap: () => FoodMatchNotifications.show(
-            context,
-            type: FoodMatchNotificationType.info,
-            title: AppStrings.googleSignInComingSoon,
-          ),
-        ),
-        const SizedBox(width: 16),
-        _buildSocialIcon(
-          child: Icon(
-            Icons.apple,
-            size: 24,
-            color: context.fmColors.textPrimary,
-          ),
-          onTap: () => FoodMatchNotifications.show(
-            context,
-            type: FoodMatchNotificationType.info,
-            title: AppStrings.appleSignInComingSoon,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSocialIcon({
-    required Widget child,
-    required VoidCallback onTap,
-  }) {
-    return FoodMatchRipple(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      rippleColor: context.fmColors.neutralRipple,
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: context.fmColors.border),
-        ),
-        child: Center(child: child),
-      ),
-    );
   }
 
   Widget _buildSwitchAuthButton({
@@ -238,10 +164,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         onPressed: () => _register(auth),
                       ),
                 ),
-                const SizedBox(height: 24),
-                _buildSocialDivider(AppStrings.orSignUpWith),
-                const SizedBox(height: 16),
-                _buildSocialButtons(),
                 const SizedBox(height: 24),
                 _buildSwitchAuthButton(
                   text: AppStrings.haveAccount,

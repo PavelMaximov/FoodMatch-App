@@ -1,6 +1,7 @@
+import 'dart:io';
 import 'dart:async';
-import '../../lib/core/links/session_invitation.dart';
-import '../../lib/core/links/auth_link_policy.dart';
+import 'package:food_match/core/links/session_invitation.dart';
+import 'package:food_match/core/links/auth_link_policy.dart';
 
 void check(bool condition, String message) {
   if (!condition) throw StateError(message);
@@ -159,7 +160,7 @@ Future<void> main() async {
     'failed operation does not poison queue',
   );
   retry.dispose();
-  print(
+  stdout.writeln(
     'PASS invitation validation, deferred delivery, restart, deduplication, disposal and auth race',
   );
 }

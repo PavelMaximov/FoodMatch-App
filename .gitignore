@@ -1,0 +1,18 @@
+# Local credentials, signing files and crash dumps
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision
+*.log
+*.hprof
+replay_pid*
+.DS_Store
+backend/reports/
+supabase/.temp/
+supabase/.branches/
+*.local.json
+*.dart-defines.json

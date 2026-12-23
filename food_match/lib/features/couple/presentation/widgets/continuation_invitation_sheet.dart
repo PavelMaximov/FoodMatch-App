@@ -37,10 +37,11 @@ class _ContinuationInvitationSheetState
     try {
       await action();
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error = 'Could not update the invitation. Please try again.',
         );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

@@ -1,3 +1,5 @@
+import 'package:food_match/core/theme/notification_theme.dart';
+import 'package:food_match/core/utils/food_match_notifications.dart';
 import 'package:food_match/l10n/app_localizations.dart';
 import 'dart:async';
 
@@ -363,14 +365,10 @@ class _SwipesScreenState extends State<SwipesScreen>
     if (couple.hasCouple) await couple.leaveCouple();
     if (!mounted || !auth.isCurrentAuthBoundary(authVersion)) return;
     if (couple.error != null || couple.hasCouple) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            context.copy.error(
-              couple.error ?? 'Could not leave the session. Please try again.',
-            ),
-          ),
-        ),
+      FoodMatchNotifications.show(
+        context,
+        type: FoodMatchNotificationType.error,
+        title: couple.error ?? 'Could not leave the session. Please try again.',
       );
       return;
     }
@@ -704,14 +702,10 @@ class _SwipesScreenState extends State<SwipesScreen>
       }
     } catch (_) {
       if (!mounted || !auth.isCurrentAuthBoundary(authVersion)) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            context.tr(
-              'Could not check the previous session. Please try again.',
-            ),
-          ),
-        ),
+      FoodMatchNotifications.show(
+        context,
+        type: FoodMatchNotificationType.error,
+        title: 'Could not check the previous session. Please try again.',
       );
       return;
     }
@@ -781,14 +775,10 @@ class _SwipesScreenState extends State<SwipesScreen>
         return;
       }
       if (invitation == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              context.copy.error(
-                coupleProvider.error ?? 'Could not invite your partner.',
-              ),
-            ),
-          ),
+        FoodMatchNotifications.show(
+          context,
+          type: FoodMatchNotificationType.error,
+          title: coupleProvider.error ?? 'Could not invite your partner.',
         );
         _pairDeckReadyAutoLoadEnabled = false;
         setState(() {
@@ -810,8 +800,10 @@ class _SwipesScreenState extends State<SwipesScreen>
         reason: 'session_resume_continue_pair',
       );
       _startPairLifecyclePolling();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.tr('Your invitation was sent.'))),
+      FoodMatchNotifications.show(
+        context,
+        type: FoodMatchNotificationType.success,
+        title: 'Your invitation was sent.',
       );
       setState(() {});
     } finally {
@@ -937,12 +929,10 @@ class _SwipesScreenState extends State<SwipesScreen>
         }
         setState(() => _pairFilterUpdateRequired = true);
         _shownPairFilterChangeInviteIds.remove(generation.toString());
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              context.tr('Could not confirm filters. Please try again.'),
-            ),
-          ),
+        FoodMatchNotifications.show(
+          context,
+          type: FoodMatchNotificationType.error,
+          title: 'Could not confirm filters. Please try again.',
         );
       }
     }
@@ -991,14 +981,11 @@ class _SwipesScreenState extends State<SwipesScreen>
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            context.tr(
-              'Could not start a new session. Please check your connection and try again.',
-            ),
-          ),
-        ),
+      FoodMatchNotifications.show(
+        context,
+        type: FoodMatchNotificationType.error,
+        title:
+            'Could not start a new session. Please check your connection and try again.',
       );
       return;
     }
@@ -1087,7 +1074,7 @@ class _SwipesScreenState extends State<SwipesScreen>
       }
       setState(() {
         _isPairRestartLoading = false;
-        _pairRestartError = 'Something went wrong. Please try again.';
+        _pairRestartError = 'Could not restart the pair session.';
       });
       return;
     }
@@ -1371,9 +1358,11 @@ class _SwipesScreenState extends State<SwipesScreen>
       deckMeta: result.preparedDeckMeta ?? swipeProvider.preparedDeckMeta,
     );
     if (waitingMessage != null) {
-      ScaffoldMessenger.of(
+      FoodMatchNotifications.show(
         context,
-      ).showSnackBar(SnackBar(content: Text(context.tr(waitingMessage))));
+        type: FoodMatchNotificationType.info,
+        title: waitingMessage,
+      );
     }
 
     if (mounted) {
@@ -1618,8 +1607,10 @@ class _SwipesScreenState extends State<SwipesScreen>
       if (result == null &&
           swipeProvider.error != null &&
           swipeProvider.currentDish?.id == swipedDish?.id) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.copy.error(swipeProvider.error!))),
+        FoodMatchNotifications.show(
+          context,
+          type: FoodMatchNotificationType.error,
+          title: swipeProvider.error!,
         );
       }
       final Map<String, dynamic>? swipeData = result is Map<String, dynamic>
@@ -1853,10 +1844,10 @@ class _SwipesScreenState extends State<SwipesScreen>
         setState(() {
           _sessionResumeChoiceType = _SessionResumeChoiceType.paired;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(context.tr('Your partner declined the invitation.')),
-          ),
+        FoodMatchNotifications.show(
+          context,
+          type: FoodMatchNotificationType.info,
+          title: 'Your partner declined the invitation.',
         );
       });
     }
@@ -2151,17 +2142,17 @@ class _SwipesScreenState extends State<SwipesScreen>
                     if (_isPairDeckReadyLoading && !provider.isSoloMode) {
                       return Center(
                         child: Padding(
-                          padding: EdgeInsets.all(32),
+                          padding: const EdgeInsets.all(32),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[
-                              FoodMatchLoader(size: 150),
-                              SizedBox(height: 16),
+                              const FoodMatchLoader(size: 150),
+                              const SizedBox(height: 16),
                               Text(
                                 context.tr('Preparing your shared deck'),
                                 textAlign: TextAlign.center,
                               ),
-                              SizedBox(height: 8),
+                              const SizedBox(height: 8),
                               Text(
                                 context.tr(
                                   'We’re matching your filters. This may take a moment.',
@@ -2242,8 +2233,9 @@ class _SwipesScreenState extends State<SwipesScreen>
                       provider: provider,
                       stackKey: _swipeStackKey,
                       onTransitionChanged: (active) {
-                        if (mounted)
+                        if (mounted) {
                           setState(() => _isSwipeTransitionActive = active);
+                        }
                       },
                       isCardActionInProgress: _isCardActionInProgress,
                       onLike: _handleLike,

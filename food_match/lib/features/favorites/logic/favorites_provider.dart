@@ -236,7 +236,7 @@ class FavoritesProvider extends ChangeNotifier {
         _savedDishIds.remove(dishId);
         _savedDishes.removeWhere((Dish savedDish) => savedDish.id == dishId);
       }
-      error = _mapError(e);
+      error = ErrorMessages.fromException(e, fallback: ErrorMessages.saveFavoriteFailed);
     } finally {
       if (_isCurrentUser(userId, userGeneration)) {
         _updatingDishIds.remove(dishId);
@@ -262,9 +262,9 @@ class FavoritesProvider extends ChangeNotifier {
 
   String _mapError(Object e) {
     if (e is ApiException) {
-      return ErrorMessages.fromApiException(e);
+      return ErrorMessages.fromApiException(e, fallback: ErrorMessages.favoritesFailed);
     }
-    return ErrorMessages.unexpected;
+    return ErrorMessages.favoritesFailed;
   }
 }
 

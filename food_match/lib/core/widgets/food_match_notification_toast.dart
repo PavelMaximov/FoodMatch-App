@@ -2,6 +2,7 @@ import 'package:food_match/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/notification_theme.dart';
+import '../theme/notification_theme_colors.dart';
 
 class FoodMatchNotificationToast extends StatelessWidget {
   const FoodMatchNotificationToast({
@@ -25,9 +26,13 @@ class FoodMatchNotificationToast extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final FoodMatchNotificationColors colors = Theme.of(
-      context,
-    ).extension<FoodMatchNotificationTheme>()!.colorsFor(type);
+    final theme = Theme.of(context);
+    final palette =
+        theme.extension<FoodMatchNotificationTheme>() ??
+        (theme.brightness == Brightness.dark
+            ? AppNotificationThemeColors.dark
+            : AppNotificationThemeColors.light);
+    final colors = palette.colorsFor(type);
     final bool hasMessage = message?.trim().isNotEmpty ?? false;
     final bool hasAction =
         actionLabel?.trim().isNotEmpty == true && onAction != null;
@@ -64,7 +69,9 @@ class FoodMatchNotificationToast extends StatelessWidget {
                     type == FoodMatchNotificationType.error
                         ? context.copy.error(title)
                         : context.tr(title),
-                    maxLines: 2,
+                    maxLines: type == FoodMatchNotificationType.error
+                        ? null
+                        : 3,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: colors.titleColor,
@@ -76,8 +83,12 @@ class FoodMatchNotificationToast extends StatelessWidget {
                   if (hasMessage) ...<Widget>[
                     const SizedBox(height: 3),
                     Text(
-                      context.tr(message!),
-                      maxLines: 2,
+                      type == FoodMatchNotificationType.error
+                          ? context.copy.error(message!)
+                          : context.tr(message!),
+                      maxLines: type == FoodMatchNotificationType.error
+                          ? null
+                          : 3,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: colors.subtitleColor,
