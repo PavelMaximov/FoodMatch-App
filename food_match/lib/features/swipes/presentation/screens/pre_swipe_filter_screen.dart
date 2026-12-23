@@ -192,7 +192,9 @@ class _PreSwipeFilterScreenState extends State<PreSwipeFilterScreen> {
         try {
           profile = await context.read<PreSwipeProvider>().loadProfile(userId);
         } catch (error) {
-          debugPrint('[PreSwipe] initial profile resolution failed $error');
+          debugPrint(
+            '[PreSwipe] initial profile resolution failed ${error.runtimeType}',
+          );
         }
         if (mounted && isCurrent()) {
           setState(() {
@@ -243,7 +245,9 @@ class _PreSwipeFilterScreenState extends State<PreSwipeFilterScreen> {
         dishes = await preSwipeProvider.loadDishes();
         cuisines = await preSwipeProvider.loadCuisineOptions();
       } catch (error) {
-        debugPrint('[PreSwipe] initial catalog resolution failed $error');
+        debugPrint(
+          '[PreSwipe] initial catalog resolution failed ${error.runtimeType}',
+        );
       }
       if (!mounted || !isCurrent()) {
         return;
@@ -273,7 +277,7 @@ class _PreSwipeFilterScreenState extends State<PreSwipeFilterScreen> {
         return LastFilterPreset.fromJson(Map<String, dynamic>.from(preset));
       }
     } catch (e) {
-      debugPrint('[PreSwipe] backend last filter load failed $e');
+      debugPrint('[PreSwipe] backend last filter load failed ${e.runtimeType}');
     }
     return null;
   }
@@ -291,7 +295,7 @@ class _PreSwipeFilterScreenState extends State<PreSwipeFilterScreen> {
         matchedLastTime: matchedLastTime,
       );
     } catch (e) {
-      debugPrint('[PreSwipe] backend last filter save failed $e');
+      debugPrint('[PreSwipe] backend last filter save failed ${e.runtimeType}');
     }
     _lastFilterPreset = LastFilterPreset(
       dishRegisters: _dishRegisters.toList(),
@@ -912,7 +916,7 @@ class _PreSwipeFilterScreenState extends State<PreSwipeFilterScreen> {
         ),
       );
     } catch (error) {
-      debugPrint('[PreSwipe] filter confirmation failed $error');
+      debugPrint('[PreSwipe] filter confirmation failed ${error.runtimeType}');
       if (!mounted || !isCurrent()) return;
       setState(() {
         _loading = false;
@@ -1421,7 +1425,9 @@ class _PreSwipeFilterScreenState extends State<PreSwipeFilterScreen> {
         }
         return;
       }
-      debugPrint('[PairDeck] canonical prepare blocked without fallback $e');
+      debugPrint(
+        '[PairDeck] canonical prepare blocked without fallback ${e.runtimeType}',
+      );
       if (!mounted || !isCurrent()) {
         return;
       }

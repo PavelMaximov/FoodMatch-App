@@ -354,7 +354,9 @@ class MatchProvider extends ChangeNotifier {
       }
       if (matches.isEmpty) {
         error = _mapError(e);
-        AppLogger.info('[PageLoad] error page=Matches error=$error');
+        AppLogger.info(
+          '[PageLoad] error page=Matches error=${error.runtimeType}',
+        );
       } else {
         AppLogger.info('MatchProvider: loaded ${matches.length} from cache');
       }
@@ -428,7 +430,8 @@ class MatchProvider extends ChangeNotifier {
       return items
           .where(
             (MatchItem item) =>
-                item.mode == 'paired' && item.matchType == 'pair_match' &&
+                item.mode == 'paired' &&
+                item.matchType == 'pair_match' &&
                 _activeCoupleId != null &&
                 (item.sessionId ?? item.coupleId) == _activeCoupleId,
           )

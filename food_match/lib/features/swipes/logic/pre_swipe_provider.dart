@@ -203,7 +203,9 @@ class PreSwipeProvider extends ChangeNotifier {
       };
       return available.values.toList(growable: false);
     } catch (error) {
-      debugPrint('[PreSwipeProvider] custom dish availability failed: $error');
+      debugPrint(
+        '[PreSwipeProvider] custom dish availability failed: ${error.runtimeType}',
+      );
       return catalog;
     }
   }
@@ -381,7 +383,7 @@ class PreSwipeProvider extends ChangeNotifier {
           ? 'Waiting for partner choices'
           : ErrorMessages.fromApiException(e);
       debugPrint(
-        '[PairDeck] canonical prepare failed code=${e.code ?? e.statusCode} message=${e.message}',
+        '[PairDeck] canonical prepare failed code=${e.code ?? e.statusCode}',
       );
       rethrow;
     } catch (e) {
@@ -389,7 +391,7 @@ class PreSwipeProvider extends ChangeNotifier {
         return _cancelledPreparation(generation);
       }
       backendDeckError = 'Could not load the shared deck. Please try again.';
-      debugPrint('[PairDeck] canonical prepare failed $e');
+      debugPrint('[PairDeck] canonical prepare failed ${e.runtimeType}');
       rethrow;
     } finally {
       if (_isCurrentPreparation(generation)) {

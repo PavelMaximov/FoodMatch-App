@@ -75,7 +75,7 @@ export class UserSavedDishService {
 
   private safeError(error: unknown): AppError {
     if (error instanceof AppError) {
-      console.warn(`[SavedDishes] failed code=${error.code ?? 'UNKNOWN'} message=${error.message}`);
+      console.warn(`[SavedDishes] failed code=${error.code ?? 'UNKNOWN'}`);
       return error;
     }
     const postgresCode = typeof error === 'object' && error !== null && 'code' in error
@@ -87,7 +87,7 @@ export class UserSavedDishService {
         503,
         'POSTGRES_SAVED_DISHES_NOT_READY',
       );
-      console.warn(`[SavedDishes] failed code=${safe.code} message=${safe.message}`);
+      console.warn(`[SavedDishes] failed code=${safe.code}`);
       return safe;
     }
     console.error('[SavedDishes] failed code=SAVED_DISH_OPERATION_FAILED message=database operation failed');

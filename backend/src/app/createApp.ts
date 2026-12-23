@@ -2,7 +2,6 @@ import compression from 'compression';
 import cors, { CorsOptions } from 'cors';
 import express from 'express';
 import helmet from 'helmet';
-import morgan from 'morgan';
 import path from 'node:path';
 import routes from './routes';
 import { env } from '../config/env';
@@ -51,9 +50,6 @@ export function createApp() {
   app.use(cors(corsOptions));
   app.use(express.json({ limit: '200kb' }));
   app.use(express.urlencoded({ extended: false, limit: '50kb' }));
-  if (process.env.NODE_ENV !== 'production') {
-    app.use(morgan('dev'));
-  }
   app.use(compression());
   app.use(requestTiming);
   app.use(applyWriteRateLimiter);

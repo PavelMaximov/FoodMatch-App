@@ -51,7 +51,7 @@ class AuthRepository {
     } on supabase.AuthException catch (error) {
       AppLogger.info(
         '[Auth] register failed stage=supabase_signup '
-        'code=${error.code ?? error.statusCode ?? 'unknown'} message=${error.message}',
+        'type=${error.runtimeType}',
       );
       throw RegistrationException(
         stage: RegistrationFailureStage.supabaseSignup,
@@ -79,11 +79,11 @@ class AuthRepository {
       } on ApiException catch (error) {
         AppLogger.info(
           '[Auth] register profile resolution failed '
-          'code=${error.code ?? error.statusCode ?? 'unknown'} message=${error.message}',
+          'type=${error.runtimeType}',
         );
         AppLogger.info(
           '[Auth] register failed stage=backend_profile_resolution '
-          'code=${error.code ?? error.statusCode ?? 'unknown'} message=${error.message}',
+          'type=${error.runtimeType}',
         );
         if (error.code == 'SUPABASE_TOKEN_INVALID') {
           AppLogger.info('[Auth] hint=supabase_project_mismatch');

@@ -1,5 +1,4 @@
-import { NextFunction, Response } from 'express';
-import { AuthRequest } from './authMiddleware';
+import { NextFunction, Request, Response } from 'express';
 
 const DEFAULT_SLOW_MS = 500;
 const DECK_PREPARE_SLOW_MS = 1500;
@@ -11,7 +10,7 @@ function slowThresholdFor(path: string): number {
   return DEFAULT_SLOW_MS;
 }
 
-export function requestTiming(req: AuthRequest, res: Response, next: NextFunction): void {
+export function requestTiming(req: Request, res: Response, next: NextFunction): void {
   if (process.env.NODE_ENV === 'production') {
     next();
     return;
@@ -23,12 +22,15 @@ export function requestTiming(req: AuthRequest, res: Response, next: NextFunctio
     if (!req.originalUrl.startsWith('/api')) return;
 
     const durationMs = Number((process.hrtime.bigint() - startedAt) / BigInt(1_000_000));
-    const thresholdMs = slowThresholdFor(req.originalUrl);
+    // Express gives us the registered template, without query or path parameter values.
+    const route = typeof req.route?.path === 'string'
+      ? `${req.baseUrl}${req.route.path}`
+      : '[unmatched route]';
+    const thresholdMs = slowThresholdFor(route);
     const isSlow = durationMs > thresholdMs;
-    const user = req.userId ? ` user=${req.userId}` : '';
     const marker = isSlow ? '[API:SLOW]' : '[API]';
 
-    console.log(`${marker} ${req.method} ${req.originalUrl} ${res.statusCode} ${durationMs}ms${user}`);
+    console.log(`${marker} ${req.method} ${route} ${res.statusCode} ${durationMs}ms`);
   });
 
   next();

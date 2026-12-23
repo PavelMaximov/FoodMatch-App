@@ -67,6 +67,7 @@ Future<void> main() async {
     '[Config] apiBaseUrlHasApiPath=${BackendApiConfig.hasApiPath(apiUri)}',
   );
   await Supabase.initialize(
+    debug: false,
     url: SupabaseConfig.url,
     publishableKey: SupabaseConfig.anonKey,
     authOptions: const FlutterAuthClientOptions(

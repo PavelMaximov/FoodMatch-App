@@ -10,7 +10,7 @@ async function run() {
 
   const mealDbFilter = {
     $or: [
-      { sourceType: 'mealdb' },
+      { sourceType: 'mealdb' as const },
       { source: { $in: ['mealdb'] } }
     ]
   };
