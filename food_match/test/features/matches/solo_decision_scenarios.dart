@@ -1,5 +1,6 @@
+import 'dart:io';
 import 'dart:math';
-import '../../../lib/features/matches/domain/solo_decision.dart';
+import 'package:food_match/features/matches/domain/solo_decision.dart';
 
 void check(bool value, String message) {
   if (!value) throw StateError(message);
@@ -30,7 +31,7 @@ void main() {
   check(choice.state!['winnerId'] == 'only', 'single dish selects directly');
   choice.start([]);
   check(choice.state == null, 'empty selection has no winner');
-  print(
+  stdout.writeln(
     'PASS solo choice: first like, order, rejection, retry, random, zero/single and original Likes preserved',
   );
 }

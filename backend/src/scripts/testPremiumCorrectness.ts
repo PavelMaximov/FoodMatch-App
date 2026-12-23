@@ -1,3 +1,4 @@
+import * as db from '../shared/db/postgresClient';
 import assert from 'node:assert/strict';
 import { Pool, PoolClient } from 'pg';
 import { AppError } from '../core/errors/AppError';
@@ -35,6 +36,14 @@ async function testLeaveHistory() {
   const pairedSwipes = ['A-like-dish', 'B-like-dish'];
   let filters = ['A-filters', 'B-filters'];
   let deleted = false, currentMatchReads = 0;
+  // This in-memory fixture exercises the service's real membership checks.
+  const transaction = db.withPostgresTransaction;
+  const query = db.queryPostgres;
+  (db as any).withPostgresTransaction = async (task: () => Promise<unknown>) => task();
+  (db as any).queryPostgres = async (sql: string) => {
+    assert.match(sql, /pg_advisory_xact_lock|from couple_sessions where id=.+ for update/);
+    return { rows: [], rowCount: 0 };
+  };
   try {
     sessions.findActiveForUser = async (user) => session.status === 'active' && session.memberIds.includes(user) ? session : null;
     sessions.update = async (_id, patch) => { Object.assign(session, patch); return session; };
@@ -81,6 +90,8 @@ async function testLeaveHistory() {
     assert.equal(session.status, 'closed');
     console.log('PASS pair leave preserves membership/swipes/matches, both former members can access history, outsiders/current Matches cannot; waiting abandonment closes without deleting invitation targets');
   } finally {
+    (db as any).withPostgresTransaction = transaction;
+    (db as any).queryPostgres = query;
     [sessions.findActiveForUser, sessions.update, sessions.clearFilterStates, sessions.delete,
       swipes.deleteForSession, matches.deleteForCouple, matches.listForCouple] = originals;
   }

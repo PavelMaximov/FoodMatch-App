@@ -1,3 +1,4 @@
+import 'package:food_match/shared/widgets/cuisine_choices.dart';
 import 'package:food_match/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -151,7 +152,7 @@ class _RecipeFilterBottomSheetState extends State<RecipeFilterBottomSheet> {
                         },
                       ),
                       const SizedBox(height: 26),
-                      const _FilterSectionTitle('Cooking time'),
+                      const _FilterSectionTitle('Total time'),
                       const SizedBox(height: 8),
                       SliderTheme(
                         data: SliderTheme.of(context).copyWith(
@@ -208,18 +209,22 @@ class _RecipeFilterBottomSheetState extends State<RecipeFilterBottomSheet> {
                         const SizedBox(height: 26),
                         const _FilterSectionTitle('Cuisine'),
                         const SizedBox(height: 12),
-                        _ChipWrap(
+                        CuisineChoices(
                           options: widget.cuisineOptions,
                           selected: _cuisines,
-                          onTap: (String value) {
-                            setState(() {
-                              if (_cuisines.contains(value)) {
-                                _cuisines.remove(value);
-                              } else {
-                                _cuisines.add(value);
-                              }
-                            });
-                          },
+                          builder: (visible) => _ChipWrap(
+                            options: visible,
+                            selected: _cuisines,
+                            onTap: (String value) {
+                              setState(() {
+                                if (_cuisines.contains(value)) {
+                                  _cuisines.remove(value);
+                                } else {
+                                  _cuisines.add(value);
+                                }
+                              });
+                            },
+                          ),
                         ),
                       ],
                     ],

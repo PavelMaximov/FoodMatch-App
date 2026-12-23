@@ -121,9 +121,7 @@ class DishGridCard extends StatelessWidget {
                                         BlendMode.srcIn,
                                       ),
                                     ),
-                                    label: context.copy.duration(
-                                      dish.totalTimeDisplay,
-                                    ),
+                                    label: context.copy.cardTime(dish),
                                   ),
                                 ),
                               if (dish.totalTimeDisplay.isNotEmpty &&

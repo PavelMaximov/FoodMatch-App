@@ -1,6 +1,5 @@
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:food_match/core/theme/app_dimensions.dart';
 import 'package:food_match/l10n/app_localizations.dart';
 import 'package:food_match/l10n/locale_controller.dart';
 import 'package:flutter/material.dart';

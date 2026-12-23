@@ -47,8 +47,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
     if (image == null ||
         !mounted ||
-        !auth.isCurrentAuthBoundary(requestVersion))
+        !auth.isCurrentAuthBoundary(requestVersion)) {
       return;
+    }
     final File previewFile = File(image.path);
     setState(() {
       _localAvatarPreview = previewFile;
@@ -139,7 +140,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       FoodMatchNotifications.show(
         context,
         type: FoodMatchNotificationType.error,
-        title: ErrorMessages.fromApiException(error),
+        title: ErrorMessages.fromApiException(error, fallback: 'Could not remove your photo. Please try again.'),
       );
     } catch (_) {
       if (!mounted || !auth.isCurrentAuthBoundary(requestVersion)) return;
@@ -173,7 +174,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 leading: const Icon(Icons.delete_outline, color: Colors.red),
                 title: Text(
                   context.tr('Remove Photo'),
-                  style: TextStyle(color: Colors.red),
+                  style: const TextStyle(color: Colors.red),
                 ),
                 onTap: () {
                   Navigator.pop(sheetContext);

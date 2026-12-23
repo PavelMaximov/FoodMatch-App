@@ -1,66 +1,12 @@
-# FoodMatch — Flutter Mobile App
+# FoodMatch mobile app
 
-Мобильное приложение для совместного выбора блюд парой через механику свайпов.
+Use Flutter 3.41.7 or a compatible stable SDK. Start the [API](../backend/README.md) and follow [Device configuration](../docs/dev-run.md). The Supabase project must match the one configured on the API. Only the project URL, public client key and API origin belong in the mobile configuration.
 
-## Стек
-- Flutter / Dart
-- Provider (state management)
-- go_router (навигация)
-- Backend: Node.js + Express + MongoDB (отдельный репозиторий)
-
-## Запуск
-
-### Требования
-- Flutter SDK >= 3.8.0
-- Dart SDK >= 3.8.0
-- Запущенный бэкенд FoodMatch
-
-### Установка
-```bash
-git clone <repo-url>
-cd food_match
+```sh
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
-```
-
-### Запуск
-```bash
-# Android эмулятор (бэкенд на localhost:3000)
-flutter run
-
-# Chrome
-flutter run -d chrome
-
-# iOS симулятор
-flutter run -d ios
-```
-
-### Настройка API
-Адрес бэкенда настраивается в `lib/core/constants/api_constants.dart`.
-
-## Тесты
-```bash
-flutter test
+python3 tool/generate_ui_catalog.py --check
 flutter analyze
+flutter test
 ```
 
-## Структура проекта
-```text
-lib/
-├── main.dart                  # Точка входа
-├── app.dart                   # MaterialApp + тема
-├── core/                      # Константы, тема, утилиты
-├── data/                      # Модели, репозитории, API
-├── features/                  # Экраны и логика по фичам
-├── shared/                    # Переиспользуемые виджеты
-└── shell/                     # MainShell + BottomNavigation
-```
-
-## Экраны
-- Login / Register — авторизация по JWT
-- Connect Couple — создание/присоединение к паре
-- Swipes — свайп карточек блюд (like/dislike)
-- Matches — совместные совпадения пары
-- Recipe Detail — рецепт блюда
-- Add Dish — добавление своего блюда
-- Profile — профиль + управление парой
+After editing both UI language files, regenerate the catalogue with `python3 tool/generate_ui_catalog.py`. Preserve the compatibility readers in the dish models when updating serialization. See the [release guide](../docs/release-guide.ru.md) for signing, build settings and site links.

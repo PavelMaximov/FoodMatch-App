@@ -51,7 +51,7 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
     _timer = Timer.periodic(const Duration(seconds: 3), (_) {
-      if (mounted && TickerMode.of(context)) _refresh();
+      if (mounted && TickerMode.valuesOf(context).enabled) _refresh();
     });
   }
 
@@ -140,16 +140,17 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
           _shownWinner != _decision!['id'] &&
           !_dialogOpen &&
           !_randomTransition &&
-          TickerMode.of(context)) {
+          TickerMode.valuesOf(context).enabled) {
         unawaited(_openChoice());
       }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error = context.tr(
             'Unable to load your shared choice. Please try again.',
           ),
         );
+      }
     }
   }
 
@@ -258,8 +259,9 @@ class _PairDecisionActionsState extends State<PairDecisionActions> {
                 onPressed: !_ready || _busy || !widget.hasMatches
                     ? null
                     : () async {
-                        if (_decision?['status'] != 'voting')
+                        if (_decision?['status'] != 'voting') {
                           await _request('start');
+                        }
                         if (mounted && _error == null) await _openChoice();
                       },
                 child: _ActionLabel(
@@ -461,17 +463,19 @@ class _DecisionDialogState extends State<_DecisionDialog> {
                 FutureBuilder<Dish>(
                   future: _loading,
                   builder: (context, snapshot) {
-                    if (snapshot.hasError)
+                    if (snapshot.hasError) {
                       return TextButton(
                         onPressed: () =>
                             setState(() => _loading = widget.dish(id)),
                         child: Text(context.tr('Retry')),
                       );
-                    if (!snapshot.hasData)
+                    }
+                    if (!snapshot.hasData) {
                       return const SizedBox(
                         height: 220,
                         child: Center(child: CircularProgressIndicator()),
                       );
+                    }
                     return AnimatedSwitcher(
                       duration: const Duration(milliseconds: 280),
                       child: Dismissible(
@@ -736,7 +740,7 @@ class DecisionDishPreview extends StatelessWidget {
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                context.copy.duration(dish.totalTimeDisplay),
+                dish.planAhead ? context.copy.timeBreakdown(dish) : context.copy.duration(dish.totalTimeDisplay),
                 style: TextStyle(color: colors.textSecondary),
               ),
             ),
@@ -782,8 +786,9 @@ class _RandomReveal extends StatelessWidget {
                 if (!snapshot.hasData) return fallback();
                 try {
                   final data = jsonDecode(snapshot.data!) as Map;
-                  if ((data['layers'] as List?)?.isNotEmpty != true)
+                  if ((data['layers'] as List?)?.isNotEmpty != true) {
                     return fallback();
+                  }
                   return Lottie.asset(
                     asset,
                     repeat: true,

@@ -125,7 +125,7 @@ void main() {
             .having(
               (RegistrationException error) => error.userMessage,
               'message',
-              contains('Supabase authentication is misconfigured'),
+              'Account creation failed. Please try again.',
             ),
       ),
     );
@@ -152,7 +152,7 @@ void main() {
     );
   });
 
-  test('maps an invalid Supabase token to a project mismatch error', () async {
+  test('preserves the diagnostic code but gives the user a sign-in action', () async {
     rejectSupabaseToken = true;
 
     await expectLater(
@@ -167,7 +167,7 @@ void main() {
             .having(
               (RegistrationException error) => error.userMessage,
               'message',
-              contains('app and backend use the same Supabase project'),
+              'Account was created, but profile setup failed. Please try logging in again.',
             ),
       ),
     );

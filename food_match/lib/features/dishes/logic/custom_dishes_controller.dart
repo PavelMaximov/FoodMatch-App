@@ -44,7 +44,7 @@ class CustomDishesController extends ChangeNotifier {
       _myDishes = dishes.where((dish) => !_pendingDeletedDishes.containsKey(dish.id)).toList();
     } catch (exception) {
       if (_disposed || generation != _generation) return;
-      error = ErrorMessages.fromException(exception);
+      error = ErrorMessages.fromException(exception, fallback: 'Could not load your dishes. Please try again.');
     } finally {
       if (!_disposed && generation == _generation) {
         isLoading = false;

@@ -25,4 +25,8 @@ assertRejected({ ...base, SUPABASE_URL: 'http://127.0.0.1:54321' }, 'localhost')
 assertRejected({ ...base, SUPABASE_DB_URL: 'postgresql://fake_user:fake_password@localhost:5432/postgres' }, 'localhost');
 assertRejected({ ...base, SUPABASE_SERVICE_ROLE_KEY: 'replace_me' }, 'placeholder');
 assertRejected({ ...base, CORS_ORIGINS: '*' }, 'Wildcard');
+assertRejected({ ...base, CORS_ORIGINS: undefined, CLIENT_ORIGIN: base.CORS_ORIGINS }, 'CORS_ORIGINS');
+assertRejected({ ...base, CORS_ORIGINS: 'https://food-match.net/delete-account/' }, 'CORS_ORIGINS');
+assertRejected({ ...base, FRONTEND_URL: 'http://localhost:3000' }, 'FRONTEND_URL');
+assertRejected({ ...base, SUPABASE_URL: 'http://project.supabase.co' }, 'HTTPS');
 console.log('PASS production environment validation');

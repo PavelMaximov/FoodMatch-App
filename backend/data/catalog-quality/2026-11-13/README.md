@@ -1,6 +1,6 @@
 # Catalog quality correction package
 
-Target project: `foodmatch-dev` (`vdvsaxfnakjkemftmejc`, the live application database).
+Target the intended database only after checking the source snapshot.
 Source branch: `develop` at `252103d9529b942979d3bf9ec0ce6945273ec5b1`.
 Snapshot date: 2026-11-13. This package is data maintenance, not an automatic schema migration.
 

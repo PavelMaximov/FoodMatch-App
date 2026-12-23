@@ -1,40 +1,17 @@
-# Backend Environment Checklist
+# Backend environment
 
-## Required environment variables
+Start with [the local example](../backend/.env.example). Set variables in the hosting service's environment for production. Redeploy after editing values.
 
-Create a local `.env` file from `backend/.env.example` and set placeholders without committing real secrets.
+| Setting | Meaning |
+| --- | --- |
+| NODE_ENV, DATA_STORE | Use production and supabase for deployment |
+| PORT, HOST | Hosting service port and 0.0.0.0 |
+| SUPABASE_URL, SUPABASE_ANON_KEY | Project root and public client key |
+| SUPABASE_SERVICE_ROLE_KEY, SUPABASE_DB_URL | Server secrets for that same project |
+| CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET | Required for photo upload and cleanup |
+| CORS_ORIGINS | Explicit comma-separated HTTPS origins in production |
+| FRONTEND_URL | Optional additional trusted web origin. Remove any development value in production |
+| REQUIRE_EMAIL_VERIFICATION | Use true or false to match the Supabase sign-up settings |
+| TRUST_PROXY_HOPS | Default 0. Configure only for a verified reverse proxy path |
 
-| Variable | Required | Notes |
-| --- | --- | --- |
-| `MONGODB_URI` | Yes | MongoDB connection string. Do not commit credentials. |
-| `JWT_SECRET` | Yes | Strong secret for signing auth tokens. Do not reuse test values in production. |
-| `PORT` | Yes | Local API port, usually `3000`. |
-| `CLOUDINARY_CLOUD_NAME` | Yes for uploads | Cloudinary cloud name. |
-| `CLOUDINARY_API_KEY` | Yes for uploads | Cloudinary API key. |
-| `CLOUDINARY_API_SECRET` | Yes for uploads | Cloudinary API secret; never log or commit. |
-
-## Commands
-
-```bash
-cd backend
-npm install
-npm run build
-npm run dev
-```
-
-## Sanity endpoints
-
-Run with a valid JWT where auth is required.
-
-- `GET /api/dishes?limit=20&offset=0`
-- `GET /api/dishes?limit=all`
-- `GET /api/dishes?maxTotalTime=30`
-- `GET /api/couples/me`
-- `GET /api/auth/me`
-
-## Startup checks
-
-- MongoDB connects successfully.
-- Development logs show `[API] METHOD /api/... status durationms`.
-- Slow development logs show `[API:SLOW]` with safe `user=` only when available.
-- No JWTs, passwords, Cloudinary secrets, uploaded file bodies, or full catalog response bodies appear in logs.
+MongoDB settings apply only to historical import tools. For rollout and recovery see [deployment](release-guide.ru.md).

@@ -77,7 +77,7 @@ class RecipeResultsController extends ChangeNotifier {
       }
     } catch (exception) {
       if (!_isCurrent(generation)) return;
-      final message = ErrorMessages.fromException(exception);
+      final message = ErrorMessages.fromException(exception, fallback: ErrorMessages.recipesFailed);
       if (first) {
         error = message;
       } else {

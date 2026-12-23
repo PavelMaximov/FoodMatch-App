@@ -37,7 +37,16 @@ begin
   values (pair, departing, 'Salt', 'salt'), (pair, remaining, 'Pepper', 'pepper');
   insert into public.user_saved_dishes (user_id, dish_id) values (remaining, dish);
 
+  insert into public.final_swipe_rounds (id, session_id, original_session_id, pair_key, member_ids, state, access_source)
+  values (pair, pair, pair, pair_key_value, array[departing, remaining], '{}', 'rewarded');
+  insert into public.final_swipe_rewards (pair_key, user_id, session_id, week_start, expires_at, consumed_round_id)
+  values (pair_key_value, remaining, pair, current_date, now(), pair);
+
   delete from auth.users where id = departing;
+  if exists (select from public.final_swipe_rounds where id = pair)
+    or exists (select from public.final_swipe_rewards where session_id = pair) then
+    raise exception 'Final swipe participation still exists';
+  end if;
 
   if exists (select from public.profiles where id = departing)
      or exists (select from public.solo_swipe_sessions where id = solo)

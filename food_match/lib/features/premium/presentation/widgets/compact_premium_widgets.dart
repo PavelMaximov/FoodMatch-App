@@ -1,3 +1,4 @@
+import 'package:food_match/core/links/public_pages.dart';
 import 'package:food_match/l10n/app_localizations.dart';
 import '../../domain/premium_purchase.dart';
 import 'package:flutter/material.dart';
@@ -442,20 +443,20 @@ class PremiumFooter extends StatelessWidget {
           context.tr('Auto-renewable. Cancel anytime.'),
           style: premiumText(context, 12, color: colors.textMuted),
         ),
-        // TODO(legal): Wire approved destinations when available. Profile's
-        // Terms/Privacy entries are placeholders; do not invent production URLs.
-        Text.rich(
-          TextSpan(
+        if (PublicPage.enabled)
+          Wrap(
+            alignment: WrapAlignment.center,
             children: [
-              TextSpan(text: context.tr('Terms'), style: linkStyle),
-              TextSpan(
-                text: '   |   ',
-                style: premiumText(context, 12, color: colors.textMuted),
+              TextButton(
+                onPressed: () => PublicPage.terms.open(context),
+                child: Text(context.tr('Terms'), style: linkStyle),
               ),
-              TextSpan(text: context.tr('Privacy'), style: linkStyle),
+              TextButton(
+                onPressed: () => PublicPage.privacy.open(context),
+                child: Text(context.tr('Privacy'), style: linkStyle),
+              ),
             ],
           ),
-        ),
       ],
     );
   }

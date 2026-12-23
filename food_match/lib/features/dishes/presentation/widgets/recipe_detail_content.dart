@@ -204,6 +204,15 @@ class _RecipeContent extends StatelessWidget {
             ),
             const SizedBox(height: AppDimensions.paddingM),
             _StatsRow(dish: dish),
+            if (dish.planAhead) ...[
+              const SizedBox(height: AppDimensions.paddingS),
+              Text(
+                context.copy.timeBreakdown(dish),
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
+            ],
             if (dish.description.trim().isNotEmpty) ...<Widget>[
               const SizedBox(height: AppDimensions.paddingM),
               Text(
@@ -446,6 +455,12 @@ class _StatsRow extends StatelessWidget {
           icon: Icons.schedule,
           label: dish.totalTimeDisplay.isEmpty
               ? context.tr('— min')
+              : dish.planAhead
+              ? context.tr('{time} total', {
+                  'time': context.copy.recipeTime(
+                    dish.resolvedTotalTimeMinutes,
+                  ),
+                })
               : context.copy.duration(dish.totalTimeDisplay),
         ),
         _StatItem(

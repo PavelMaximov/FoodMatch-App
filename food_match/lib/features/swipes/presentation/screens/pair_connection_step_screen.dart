@@ -1,3 +1,5 @@
+import 'package:food_match/core/theme/notification_theme.dart';
+import 'package:food_match/core/utils/food_match_notifications.dart';
 import '../../../../shared/widgets/share_session_button.dart';
 import 'package:food_match/l10n/app_localizations.dart';
 import 'dart:async';
@@ -118,10 +120,10 @@ class _PairConnectionStepScreenState extends State<PairConnectionStepScreen> {
   }
 
   void _showTimeoutError() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(context.tr('Something went wrong. Please try again.')),
-      ),
+    FoodMatchNotifications.show(
+      context,
+      type: FoodMatchNotificationType.error,
+      title: 'Connection is taking too long. Please try again.',
     );
   }
 
@@ -151,15 +153,11 @@ class _PairConnectionStepScreenState extends State<PairConnectionStepScreen> {
     await provider.leaveCouple();
     if (!mounted) return false;
     if (provider.error != null || provider.hasCouple) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            context.copy.error(
-              provider.error ??
-                  'Could not leave the session. Please try again.',
-            ),
-          ),
-        ),
+      FoodMatchNotifications.show(
+        context,
+        type: FoodMatchNotificationType.error,
+        title:
+            provider.error ?? 'Could not leave the session. Please try again.',
       );
       return false;
     }
@@ -406,8 +404,10 @@ class _InviteCard extends StatelessWidget {
                 onPressed: () async {
                   await Clipboard.setData(ClipboardData(text: inviteCode));
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(context.tr('Invite code copied'))),
+                    FoodMatchNotifications.show(
+                      context,
+                      type: FoodMatchNotificationType.success,
+                      title: 'Invite code copied',
                     );
                   }
                 },
