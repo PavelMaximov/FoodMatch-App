@@ -387,7 +387,9 @@ class CoupleProvider extends ChangeNotifier {
       final Map<String, dynamic> status = await _repository
           .requestDeckRestart(sessionId: currentCouple?.id);
       if (!_isCurrentSession(requestVersion, requestUserId, coupleId: requestCoupleId) ||
-          (status['sessionId'] != null && status['sessionId'] != requestCoupleId)) return null;
+          (status['sessionId'] != null && status['sessionId'] != requestCoupleId)) {
+        return null;
+      }
       if (status['allRequested'] == true) {
         _filterState = CoupleFilterState(
           myChoices: const CoupleFilterChoices(),
@@ -417,7 +419,9 @@ class CoupleProvider extends ChangeNotifier {
       final Map<String, dynamic> status = await _repository
           .getDeckRestartStatus();
       if (!_isCurrentSession(requestVersion, requestUserId, coupleId: requestCoupleId) ||
-          (status['sessionId'] != null && status['sessionId'] != requestCoupleId)) return null;
+          (status['sessionId'] != null && status['sessionId'] != requestCoupleId)) {
+        return null;
+      }
       if (status['allRequested'] == true) {
         _filterState = CoupleFilterState(
           myChoices: const CoupleFilterChoices(),

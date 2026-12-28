@@ -1,20 +1,28 @@
-import { Router } from 'express';
+import { Request, Response, Router } from 'express';
 import { asyncHandler } from '../../../core/utils/asyncHandler';
 import { authMiddleware, AuthRequest } from '../../../core/middleware/authMiddleware';
-import { authRateLimiter, loginRateLimiter, resendVerificationRateLimiter, verifyEmailRateLimiter } from '../../../core/middleware/rateLimiters';
+import { authRateLimiter, loginRateLimiter } from '../../../core/middleware/rateLimiters';
 import { validateBody } from '../../../shared/validate';
 import { z } from 'zod';
 import { deleteAccount } from '../services/accountDeletionService';
 import { noStore } from '../../../core/middleware/noStore';
 import { authController } from '../controllers/authController';
-import { loginSchema, measurementPreferenceSchema, registerSchema } from '../dto/authSchemas';
+import { loginSchema, measurementPreferenceSchema } from '../dto/authSchemas';
 
 const router = Router();
 
-router.post('/register', authRateLimiter, validateBody(registerSchema), asyncHandler(authController.register.bind(authController)));
-router.post('/login', loginRateLimiter, validateBody(loginSchema), asyncHandler(authController.login.bind(authController)));
-router.post('/refresh', authRateLimiter, asyncHandler(authController.refresh.bind(authController)));
-router.post('/logout', asyncHandler(authController.logout.bind(authController)));
+// The mobile client signs up and verifies directly through Supabase Auth.
+// Legacy clients must not create pre-confirmed accounts or get a false success.
+function retiredAuthRoute(_req: Request, res: Response) {
+  res.status(410).json({ code: 'AUTH_CLIENT_UPDATE_REQUIRED', message: 'Update FoodMatch to continue.' });
+}
+router.post('/register', noStore, retiredAuthRoute);
+router.post('/resend-verification', noStore, retiredAuthRoute);
+router.post('/verify-email', noStore, retiredAuthRoute);
+router.get('/verify-email', noStore, retiredAuthRoute);
+router.post('/login', noStore, loginRateLimiter, validateBody(loginSchema), asyncHandler(authController.login.bind(authController)));
+router.post('/refresh', noStore, authRateLimiter, asyncHandler(authController.refresh.bind(authController)));
+router.post('/logout', authMiddleware, noStore, asyncHandler(authController.logout.bind(authController)));
 router.post('/logout-all', authMiddleware, asyncHandler(authController.logoutAll.bind(authController)));
 router.get('/me', authMiddleware, asyncHandler(authController.me.bind(authController)));
 router.patch('/me/preferences', authMiddleware, validateBody(measurementPreferenceSchema), asyncHandler(authController.updatePreferences.bind(authController)));
@@ -33,9 +41,5 @@ router.post('/delete-account', noStore, loginRateLimiter,
     res.json({ success: true });
   }),
 );
-
-router.post('/resend-verification', authMiddleware, resendVerificationRateLimiter, asyncHandler(authController.resendVerification.bind(authController)));
-router.post('/verify-email', verifyEmailRateLimiter, asyncHandler(authController.verifyEmail.bind(authController)));
-router.get('/verify-email', verifyEmailRateLimiter, asyncHandler(authController.verifyEmail.bind(authController)));
 
 export default router;

@@ -79,7 +79,7 @@ class DishCompactCard extends StatelessWidget {
                           icon: Icons.access_time,
                           text: dish.totalTimeDisplay.isEmpty
                               ? '—'
-                              : context.copy.duration(dish.totalTimeDisplay),
+                              : context.copy.cardTime(dish),
                         ),
                         _MetaItem(
                           icon: Icons.people_outline,

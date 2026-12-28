@@ -94,8 +94,8 @@ class RecipeProvider extends ChangeNotifier {
 
   String _mapError(Object e) {
     if (e is ApiException) {
-      return ErrorMessages.fromApiException(e);
+      return ErrorMessages.fromApiException(e, fallback: 'Could not load this recipe. Please try again.');
     }
-    return ErrorMessages.unexpected;
+    return 'Could not load this recipe. Please try again.';
   }
 }

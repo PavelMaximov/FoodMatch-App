@@ -149,8 +149,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             return false;
           }
           if (_listFilters.maxCookTime != null &&
-              (dish.cookTime <= 0 ||
-                  dish.cookTime > _listFilters.maxCookTime!)) {
+              (dish.resolvedTotalTimeMinutes <= 0 ||
+                  dish.resolvedTotalTimeMinutes > _listFilters.maxCookTime!)) {
             return false;
           }
           if (_listFilters.difficulty != null &&

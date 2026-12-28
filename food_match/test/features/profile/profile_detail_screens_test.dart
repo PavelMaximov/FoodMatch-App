@@ -106,16 +106,20 @@ void main() {
     expect(find.text('Terms of use'), findsOneWidget);
   });
 
-  testWidgets('Help groups support and sharing actions', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(testApp(const HelpScreen()));
+  testWidgets(
+    'Help answers common questions without unavailable store actions',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(testApp(const HelpScreen()));
 
-    expect(find.text('Help'), findsOneWidget);
-    expect(find.text('Contact us'), findsOneWidget);
-    expect(find.text('Rate us'), findsOneWidget);
-    expect(find.text('Share app'), findsOneWidget);
-  });
+      expect(find.text('Help'), findsOneWidget);
+      expect(find.text('Contact us'), findsOneWidget);
+      expect(find.text('Rate us'), findsNothing);
+      expect(find.text('Share app'), findsNothing);
+      await tester.tap(find.text('How do I join a session?'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('six-character code'), findsOneWidget);
+    },
+  );
 
   testWidgets('Profile details render with the dark FoodMatch theme', (
     WidgetTester tester,

@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_strings.dart';
+import '../../core/constants/api_constants.dart';
 import '../../core/theme/app_colors.dart';
 
 class NetworkStatusBar extends StatefulWidget {
@@ -43,7 +44,7 @@ class _NetworkStatusBarState extends State<NetworkStatusBar> {
   Future<void> _checkConnectivity() async {
     try {
       final List<InternetAddress> result = await InternetAddress.lookup(
-        'google.com',
+        Uri.parse(ApiConstants.baseUrl).host,
       ).timeout(const Duration(seconds: 3));
       final bool online =
           result.isNotEmpty && result.first.rawAddress.isNotEmpty;

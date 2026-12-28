@@ -58,8 +58,10 @@ class _PremiumScreenState extends State<PremiumScreen> {
     if (!mounted || result.message == null) return;
     FoodMatchNotifications.show(
       context,
-      type: FoodMatchNotificationType.info,
-      title: result.message!,
+      type: result.state == PurchaseFlowState.error
+          ? FoodMatchNotificationType.error
+          : FoodMatchNotificationType.info,
+      title: context.copy.error(result.message!),
     );
   }
 

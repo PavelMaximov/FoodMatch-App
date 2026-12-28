@@ -106,7 +106,7 @@ class AuthProvider extends ChangeNotifier {
       _currentUserLoadedAt = DateTime.now();
       await _cacheUserDataIfAvailable();
     } catch (e) {
-      error = _mapError(e);
+      error = _mapError(e, fallback: ErrorMessages.signupFailed);
     } finally {
       isLoading = false;
       notifyListeners();
@@ -132,7 +132,7 @@ class AuthProvider extends ChangeNotifier {
       _currentUserLoadedAt = DateTime.now();
       await _cacheUserDataIfAvailable();
     } catch (e) {
-      error = _mapError(e);
+      error = _mapError(e, fallback: ErrorMessages.loginFailed);
     } finally {
       isLoading = false;
       notifyListeners();
@@ -247,6 +247,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       await _repository.deleteAccount(password);
     } on ApiException catch (error) {
+      if (error.statusCode == 429) return ErrorMessages.tooManyAttempts;
       if (error.code == 'ACCOUNT_CREDENTIALS_INVALID') {
         return 'Your password is incorrect.';
       }
@@ -414,24 +415,13 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  String _mapError(Object e) {
+  String _mapError(Object e, {String fallback = ErrorMessages.unexpected}) {
     if (e is RegistrationException) {
       return e.userMessage;
     }
     if (e is supabase.AuthException) {
-      final String message = e.message.toLowerCase();
-      if (message.contains('invalid login credentials')) {
-        return ErrorMessages.invalidCredentials;
-      }
-      if (message.contains('already registered') ||
-          message.contains('already exists')) {
-        return ErrorMessages.emailAlreadyRegistered;
-      }
-      return e.message;
+      return ErrorMessages.fromAuth(e, fallback: fallback);
     }
-    if (e is ApiException) {
-      return ErrorMessages.fromApiException(e);
-    }
-    return ErrorMessages.unexpected;
+    return ErrorMessages.fromException(e, fallback: fallback);
   }
 }

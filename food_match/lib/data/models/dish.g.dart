@@ -41,13 +41,13 @@ DishComponent _$DishComponentFromJson(Map<String, dynamic> json) =>
 
 Map<String, dynamic> _$DishComponentToJson(DishComponent instance) =>
     <String, dynamic>{
-      'ingredient': instance.ingredient,
+      'ingredient': instance.ingredient.toJson(),
       'position': instance.position,
       'name': instance.name,
       'displayName': instance.displayName,
       'rawText': instance.rawText,
       'extraComment': instance.extraComment,
-      'measurements': instance.measurements,
+      'measurements': instance.measurements.map((e) => e.toJson()).toList(),
     };
 
 DishSection _$DishSectionFromJson(Map<String, dynamic> json) => DishSection(
@@ -62,7 +62,7 @@ DishSection _$DishSectionFromJson(Map<String, dynamic> json) => DishSection(
 
 Map<String, dynamic> _$DishSectionToJson(DishSection instance) =>
     <String, dynamic>{
-      'components': instance.components,
+      'components': instance.components.map((e) => e.toJson()).toList(),
       'name': instance.name,
       'position': instance.position,
     };
@@ -174,10 +174,10 @@ Map<String, dynamic> _$DishToJson(Dish instance) => <String, dynamic>{
   'servings': instance.servings,
   'season': instance.season,
   'popular': instance.popular,
-  'steps': instance.steps,
+  'steps': instance.steps.map((e) => e.toJson()).toList(),
   'qualityScore': instance.qualityScore,
   'tags': instance.tags,
-  'sections': instance.sections,
+  'sections': instance.sections.map((e) => e.toJson()).toList(),
   'nutrition': instance.nutrition?.toJson(),
 };
 

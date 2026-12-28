@@ -35,7 +35,7 @@ class _Api extends ApiService {
 }
 
 class _Dishes extends DishRepository {
-  _Dishes(ApiService api) : super(api);
+  _Dishes(super.api);
   @override
   Future<Dish> getDishById(String id) async => Dish.fromJson({
     'id': id,

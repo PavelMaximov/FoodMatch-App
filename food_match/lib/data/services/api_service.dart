@@ -35,7 +35,7 @@ class ApiService {
   static bool _didLogApiConfig = false;
 
   bool _isSocketException(Object error) =>
-      error.runtimeType.toString() == 'SocketException';
+      error is SocketException || error is http.ClientException;
 
   String? _token;
   final _tokenRefresh = SingleFlight<bool>();
@@ -506,41 +506,10 @@ class ApiService {
       return jsonDecode(response.body);
     }
 
-    final String errorMessage = _extractErrorMessage(response);
-    final String? errorCode = _extractErrorCode(response);
-
-    if (response.statusCode == 401) {
-      throw ApiException(errorMessage, statusCode: 401, code: errorCode);
-    }
-
-    if (response.statusCode == 404) {
-      throw ApiException(errorMessage, statusCode: 404, code: errorCode);
-    }
-
-    if (response.statusCode == 400) {
-      throw ApiException(errorMessage, statusCode: 400, code: errorCode);
-    }
-
-    if (response.statusCode == 413) {
-      throw ApiException(errorMessage, statusCode: 413, code: errorCode);
-    }
-
-    if (response.statusCode == 409) {
-      throw ApiException(errorMessage, statusCode: 409, code: errorCode);
-    }
-
-    if (response.statusCode == 422) {
-      throw ApiException(errorMessage, statusCode: 422, code: errorCode);
-    }
-
-    if (response.statusCode >= 500) {
-      throw const ApiException(AppStrings.serverError, statusCode: 500);
-    }
-
     throw ApiException(
-      errorMessage,
+      response.statusCode >= 500 ? AppStrings.serverError : _extractErrorMessage(response),
       statusCode: response.statusCode,
-      code: errorCode,
+      code: _extractErrorCode(response),
     );
   }
 

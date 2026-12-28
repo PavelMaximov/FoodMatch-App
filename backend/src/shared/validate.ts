@@ -11,7 +11,7 @@ export function validateBody(schema: ZodSchema) {
         if (Array.isArray(messages) && messages.length) details[field] = messages;
       }
       if (flattened.formErrors.length > 0) details.request = flattened.formErrors;
-      res.status(400).json({ error: 'Validation error', message: 'Please check your filters and try again.', code: 'VALIDATION_ERROR', details });
+      res.status(400).json({ error: 'Validation error', message: 'Please check your entries and try again.', code: 'VALIDATION_ERROR', details });
       return;
     }
     req.body = parsed.data;

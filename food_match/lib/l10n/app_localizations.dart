@@ -46,6 +46,26 @@ class AppLocalizations {
         (m) => text('{count} min', {'count': m[1]!}),
       );
 
+  String recipeTime(int minutes) {
+    final days = minutes ~/ 1440;
+    final hours = (minutes % 1440) ~/ 60;
+    final rest = minutes % 60;
+    return [
+      if (days > 0) count('days', days),
+      if (hours > 0) text('{count} hr', {'count': hours}),
+      if (rest > 0) text('{count} min', {'count': rest}),
+    ].join(' ');
+  }
+
+  String cardTime(Dish dish) =>
+      dish.planAhead ? text('Plan ahead') : duration(dish.totalTimeDisplay);
+
+  String timeBreakdown(Dish dish) =>
+      text('Prep and cooking {work} · Waiting {wait}', {
+        'work': recipeTime(dish.preparationAndCookingMinutes),
+        'wait': recipeTime(dish.waitingMinutes),
+      });
+
   /// Unknown server messages must not leak diagnostics or untranslated copy.
   String error(String message) {
     if (uiEn.containsKey(message)) return text(message);
@@ -53,11 +73,7 @@ class AppLocalizations {
     for (final entry in uiEn.entries) {
       if (entry.value == message) return text(entry.key);
     }
-    return text(
-      uiEn.containsKey(message)
-          ? message
-          : 'Something went wrong. Please try again.',
-    );
+    return text('Something went wrong. Please try again.');
   }
 }
 

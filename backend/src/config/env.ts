@@ -17,7 +17,8 @@ const envSchema = z.object({
   APP_PUBLIC_URL: z.string().default('http://localhost:4000'),
   FRONTEND_URL: z.string().optional(),
   EMAIL_FROM: z.string().email().default('no-reply@foodmatch.app'),
-  REQUIRE_EMAIL_VERIFICATION: z.coerce.boolean().default(false),
+  REQUIRE_EMAIL_VERIFICATION: z.enum(['true', 'false']).default('false').transform(value => value === 'true'),
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
   AUTH_LOGIN_RATE_LIMIT_WINDOW_MS: z.coerce.number().default(15 * 60 * 1000),
   AUTH_LOGIN_RATE_LIMIT_MAX: z.coerce.number().default(10),
   AUTH_LOGIN_RATE_LIMIT_MAX_DEV: z.coerce.number().default(50),
@@ -43,7 +44,19 @@ export function validateProductionEnvironment(values: NodeJS.ProcessEnv): string
   }
   if (local(values.SUPABASE_URL)) errors.push('SUPABASE_URL must not target localhost in production');
   if (local(values.SUPABASE_DB_URL)) errors.push('SUPABASE_DB_URL must not target localhost in production');
-  const cors = values.CORS_ORIGINS ?? values.CORS_ORIGIN ?? values.CLIENT_ORIGIN;
+  const cors = values.CORS_ORIGINS;
+  const secureOrigin = (value: string) => {
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' && url.origin === value &&
+        !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    } catch { return false; }
+  };
+  if (values.SUPABASE_URL && !secureOrigin(values.SUPABASE_URL.replace(/\/$/, ''))) {
+    errors.push('SUPABASE_URL must be an HTTPS origin');
+  }
+  if (values.FRONTEND_URL && !secureOrigin(values.FRONTEND_URL)) errors.push('FRONTEND_URL must be an HTTPS origin');
+  if (cors?.split(',').some(origin => !secureOrigin(origin.trim()))) errors.push('CORS_ORIGINS must contain only HTTPS origins');
   if (!cors?.trim()) errors.push('CORS_ORIGINS is required in production');
   if (cors?.split(',').some((origin) => origin.trim() === '*')) errors.push('Wildcard CORS is forbidden in production');
   return errors;

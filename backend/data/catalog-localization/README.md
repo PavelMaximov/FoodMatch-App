@@ -8,7 +8,7 @@ remain necessary before merge.
 
 ## Source
 
-Read-only export from foodmatch-dev (`vdvsaxfnakjkemftmejc`) on 2026-11-16, after
+Read-only export from the development database on 2026-11-16, after
 the approved recipe corrections and PR #134. The query selected only
 `visibility = 'public' AND status = 'approved' AND is_custom = false`.
 There are 239 recipes and 1,293 instructions. No accounts, user recipes, likes,

@@ -6,6 +6,16 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
+  test('service errors keep their status and code without raw text', () async {
+    final service = ApiService(client: MockClient((_) async => http.Response(
+      '{"code":"SUPABASE_PROFILE_MISSING","message":"private marker"}', 503,
+    )));
+    await expectLater(service.get('/api/test'), throwsA(isA<ApiException>()
+        .having((e) => e.statusCode, 'status', 503)
+        .having((e) => e.code, 'code', 'SUPABASE_PROFILE_MISSING')
+        .having((e) => e.message, 'message', isNot(contains('marker')))));
+  });
+
   test('a failed mutation is not retried with the next account token', () async {
     var token = 'old-token';
     var calls = 0;

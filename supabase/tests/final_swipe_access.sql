@@ -1,0 +1,10 @@
+begin;
+select plan(6);
+select has_table('public','final_swipe_rounds','durable authorized rounds');
+select has_table('public','final_swipe_rewards','pair reward ledger');
+select ok((select relrowsecurity from pg_class where oid='public.final_swipe_rounds'::regclass),'round RLS enabled');
+select ok((select relrowsecurity from pg_class where oid='public.final_swipe_rewards'::regclass),'reward RLS enabled');
+select ok(not has_table_privilege('authenticated','public.final_swipe_rewards','select,insert,update,delete'),'no direct reward mutation');
+select ok(not has_table_privilege('anon','public.final_swipe_rounds','select,insert,update,delete'),'no anonymous round access');
+select * from finish();
+rollback;

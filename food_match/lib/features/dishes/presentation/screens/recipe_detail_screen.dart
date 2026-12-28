@@ -121,7 +121,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
         AppLogger.info(
           '[Measurement] preference=${preference.name} locale=$deviceLocale country=${deviceLocale.countryCode ?? 'none'} resolved=${measurementSystem.name}',
         );
-        if (dish != null)
+        if (dish != null) {
           AppLogger.info(
             '[RecipeDetail] render time=${dish.totalTimeDisplay.isEmpty ? 'none' : dish.totalTimeDisplay} source=${dish.totalTimeMinutes > 0
                 ? 'totalTimeMinutes'
@@ -129,6 +129,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                 ? 'legacyCookTime'
                 : 'componentOrTier'}',
           );
+        }
       });
     }
 
@@ -314,7 +315,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
         FoodMatchNotifications.show(
           context,
           type: FoodMatchNotificationType.error,
-          title: ErrorMessages.fromException(error),
+          title: ErrorMessages.fromException(error, fallback: 'Could not add ingredients to your grocery list. Please try again.'),
         );
       }
     } finally {

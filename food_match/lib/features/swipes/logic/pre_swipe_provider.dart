@@ -361,8 +361,8 @@ class PreSwipeProvider extends ChangeNotifier {
       );
       final List<String> messages = <String>[];
       final String? fallbackReason = backendDeck.meta.fallbackReason;
-      if (fallbackReason != null && fallbackReason.isNotEmpty) {
-        messages.add(fallbackReason);
+      if (backendDeck.meta.expansionApplied) {
+        messages.add('Few matches — we expanded your selection.');
       }
       final PreparedPoolResult result = PreparedPoolResult(
         dishes: backendDeck.dishes,

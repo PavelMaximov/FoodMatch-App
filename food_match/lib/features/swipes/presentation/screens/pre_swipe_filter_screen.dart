@@ -1,3 +1,4 @@
+import 'package:food_match/shared/widgets/cuisine_choices.dart';
 import 'package:food_match/l10n/app_localizations.dart';
 import 'dart:async';
 
@@ -576,16 +577,20 @@ class _PreSwipeFilterScreenState extends State<PreSwipeFilterScreen> {
 
     if (_step == 2) {
       return _buildTopAlignedScrollable(
-        _buildChipGrid(
+        CuisineChoices(
           options: _cuisineOptions,
-          showIcons: false,
           selected: _cuisines,
-          onTap: _toggleCuisine,
-          chipStates: context.read<PreSwipeProvider>().buildCuisineChipStates(
-            _cuisineOptions,
-            _allDishes,
+          builder: (visible) => _buildChipGrid(
+            options: visible,
+            showIcons: false,
+            selected: _cuisines,
+            onTap: _toggleCuisine,
+            chipStates: context.read<PreSwipeProvider>().buildCuisineChipStates(
+              _cuisineOptions,
+              _allDishes,
+            ),
+            anyWhenEmpty: true,
           ),
-          anyWhenEmpty: true,
         ),
       );
     }
@@ -705,7 +710,7 @@ class _PreSwipeFilterScreenState extends State<PreSwipeFilterScreen> {
             : selected.contains(option);
         final bool isEnabled = chipState?.enabled ?? true;
         final bool highlighted =
-            options == _cuisineOptions &&
+            _step == 2 &&
             !_cuisines.contains(option) &&
             _favoriteCuisines.contains(option);
 
@@ -910,10 +915,10 @@ class _PreSwipeFilterScreenState extends State<PreSwipeFilterScreen> {
         _loading = false;
         _isApplyingFilters = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(context.tr('Something went wrong. Please try again.')),
-        ),
+      FoodMatchNotifications.show(
+        context,
+        type: FoodMatchNotificationType.error,
+        title: 'Connection is taking too long. Please try again.',
       );
     } catch (error) {
       debugPrint('[PreSwipe] filter confirmation failed ${error.runtimeType}');
@@ -923,16 +928,12 @@ class _PreSwipeFilterScreenState extends State<PreSwipeFilterScreen> {
         _isApplyingFilters = false;
         _isPreparingSharedDeck = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            context.tr(
-              widget.mode == 'paired'
-                  ? 'Could not save your filters. Please try again.'
-                  : 'Could not create your session. Please try again.',
-            ),
-          ),
-        ),
+      FoodMatchNotifications.show(
+        context,
+        type: FoodMatchNotificationType.error,
+        title: widget.mode == 'paired'
+            ? 'Could not save your filters. Please try again.'
+            : 'Could not create your session. Please try again.',
       );
     }
   }
@@ -1025,15 +1026,12 @@ class _PreSwipeFilterScreenState extends State<PreSwipeFilterScreen> {
           _loading = false;
           _isApplyingFilters = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              context.copy.error(
-                swipeProvider.error ??
-                    'Could not update filters. You can go back to your current deck.',
-              ),
-            ),
-          ),
+        FoodMatchNotifications.show(
+          context,
+          type: FoodMatchNotificationType.error,
+          title:
+              swipeProvider.error ??
+              'Could not update filters. You can go back to your current deck.',
         );
       }
       return;
@@ -1073,14 +1071,10 @@ class _PreSwipeFilterScreenState extends State<PreSwipeFilterScreen> {
           _loading = false;
           _isApplyingFilters = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              context.copy.error(
-                coupleProvider.error ?? 'Could not apply filter changes.',
-              ),
-            ),
-          ),
+        FoodMatchNotifications.show(
+          context,
+          type: FoodMatchNotificationType.error,
+          title: coupleProvider.error ?? 'Could not apply filter changes.',
         );
         return;
       }
@@ -1286,12 +1280,10 @@ class _PreSwipeFilterScreenState extends State<PreSwipeFilterScreen> {
       });
     } catch (_) {
       if (!mounted || !isCurrent()) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            context.tr('Could not reopen filters. Please try again.'),
-          ),
-        ),
+      FoodMatchNotifications.show(
+        context,
+        type: FoodMatchNotificationType.error,
+        title: 'Could not reopen filters. Please try again.',
       );
     } finally {
       if (isCurrent()) setState(() => _isReturningFromWaiting = false);
@@ -1452,16 +1444,12 @@ class _PreSwipeFilterScreenState extends State<PreSwipeFilterScreen> {
       _isPreparingSharedDeck = false;
     });
 
-    final List<String> deckMessages = <String>[...result.messages];
-    if (result.preparedDeckMeta?.expansionApplied == true) {
-      deckMessages
-        ..removeWhere((String message) => message.contains('expanded'))
-        ..add('Few matches — we expanded your selection.');
-    }
-    for (final String message in deckMessages) {
-      ScaffoldMessenger.of(
+    for (final String message in result.messages) {
+      FoodMatchNotifications.show(
         context,
-      ).showSnackBar(SnackBar(content: Text(context.tr(message))));
+        type: FoodMatchNotificationType.info,
+        title: message,
+      );
     }
 
     if (result.dishes.isEmpty) {

@@ -12,6 +12,7 @@ export async function deleteAccount(email: string, password: string, expectedUse
   });
   const { data, error } = await verifier.auth.signInWithPassword({ email, password });
   if (error || !data.session || !data.user) {
+    if (error?.status === 429) throw new AppError('Too many attempts. Please try again later.', 429, 'RATE_LIMITED');
     if (error && (error.status === 0 || (error.status ?? 500) >= 500)) {
       throw new AppError('Authentication service is not ready', 503);
     }

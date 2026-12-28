@@ -1,31 +1,10 @@
-# FoodMatch Backend (MVP)
+# FoodMatch API
 
-Node.js + TypeScript + Express + MongoDB backend for FoodMatch mobile app.
+Express and TypeScript with Supabase Auth and PostgreSQL. Use Node.js 24. From this directory run `npm ci`, copy `.env.example` to `.env` and fill in the [environment settings](../docs/backend_env_checklist.md). Run `npm run dev` for local work. Check `GET /api/health` after startup.
 
-## Run
+Run `npm run check:backend` before submitting changes. This builds the app and runs validation, service and HTTP tests, including purchase and translation checks. Live tests require a separate test environment.
 
-```bash
-cd backend
-cp .env.example .env
-npm install
-npm run dev
-```
-
-## API overview
-
-Base URL: `/api`
-
-- Auth: `POST /auth/register`, `POST /auth/login`, `GET /auth/me`
-- Couples: `POST /couples/create`, `POST /couples/join`, `GET /couples/me`, `POST /couples/leave`, `POST /couples/reset`
-- Dishes: `GET /dishes`, `GET /dishes/:id`, `GET /dishes/random`, `GET /dishes/search?q=`
-- Swipes: `POST /swipes`, `GET /swipes/matches`, `GET /swipes/history`
-- Matches: `GET /matches`
-
-## Notes
-
-- Dishes use hybrid model: TheMealDB is external source, backend normalizes and caches in local `Dish` documents.
-- Reset means deleting swipes and matches for current active couple session while keeping session active.
-- Leaving a 2-member active session closes it; leaving last member from one-member session deletes it.
+The app signs up, confirms email and resets passwords through Supabase Auth. The retired Express registration and email confirmation routes respond with HTTP 410. Local and global sign-out routes require a bearer token. All dish endpoints require authentication. See the [route registry](src/app/routes.ts) and [deployment guide](../docs/release-guide.ru.md).
 
 ## Media storage strategy
 
@@ -55,50 +34,9 @@ Existing catalog `imageUrl` values remain valid and do not require migration. Ne
 
 Flutter should continue bundling core UI media locally in `assets/icons/`, `assets/logos/`, `assets/media/`, and `assets/images/`, including logos, bottom navigation icons, empty states, default avatar placeholders, default dish placeholders, and decorative SVG/PNG assets. Static UI assets should not be uploaded to Cloudinary.
 
-## Local mobile/web API URLs
+## Historical MongoDB import
 
-Backend defaults for local development:
-
-```bash
-PORT=4000
-HOST=0.0.0.0
-FRONTEND_URL=http://localhost:3000
-```
-
-Flutter examples:
-
-```bash
-# Flutter Web / Chrome on the same machine
-flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:4000
-
-# Android emulator
-flutter run -d emulator-5554 --dart-define=ANDROID_EMULATOR=true --dart-define=API_BASE_URL=http://10.0.2.2:4000
-
-# Physical Android/iOS device on the same Wi-Fi (replace with your LAN IP)
-flutter run -d <deviceId> --dart-define=API_BASE_URL=http://192.168.0.39:4000
-```
-
-## Production readiness (post Mongo migration)
-MongoDB is migration-tooling-only and absent from the server import graph. See [`../docs/production_readiness.md`](../docs/production_readiness.md) for architecture, configuration, run commands, common errors, and rollback. Follow [`../docs/deploy_checklist.md`](../docs/deploy_checklist.md) for every deployment.
-# MongoDB catalog synchronization
-
-MongoDB remains the catalog source of truth. Apply the Supabase migrations, then
-use a direct PostgreSQL URL and either `MONGODB_URI` (collection defaults to
-`dishes_v13`) or `MONGO_EXPORT_PATH` (a JSON array or `{ "dishes": [] }`).
-
-```bash
-npm run supabase:db:push
-npm run supabase:migrate:catalog -- --dry-run --limit 5
-npm run supabase:migrate:catalog -- --limit 5
-npm run supabase:validate:catalog -- --limit 5
-npm run supabase:sync:catalog
-npm run supabase:migration:report
-```
-
-Always apply the SQL migrations before a non-dry-run import. The migrator runs
-an `information_schema` preflight before the first dish transaction and reports
-every missing table, missing column, or incompatible decimal/JSON/timestamp type.
-This prevents an outdated Supabase schema from causing one rollback per dish.
+These scripts are for verified legacy exports. The live catalogue is in PostgreSQL. Importing old data over a curated catalogue can overwrite corrected ingredients, translations and timings. Use a disposable target to validate any conversion.
 
 All catalog commands accept `--source`, `--limit`, `--dish-id`, `--slug`, and
 `--verbose`; migration additionally accepts `--dry-run` and `--fail-fast`.

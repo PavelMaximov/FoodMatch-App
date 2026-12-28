@@ -88,7 +88,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
       if (!mounted || generation != _loadGeneration) {
         return;
       }
-      setState(() => _error = ErrorMessages.fromException(e));
+      setState(() => _error = ErrorMessages.fromException(e, fallback: ErrorMessages.recipesFailed));
     } finally {
       if (mounted && generation == _loadGeneration) {
         setState(() => _isLoading = false);

@@ -1,3 +1,4 @@
+import '../../core/errors/error_messages.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/utils/logger.dart';
 import '../models/auth_response.dart';
@@ -55,7 +56,10 @@ class AuthRepository {
       );
       throw RegistrationException(
         stage: RegistrationFailureStage.supabaseSignup,
-        userMessage: _signupUserMessage(error),
+        userMessage: ErrorMessages.fromAuth(
+          error,
+          fallback: ErrorMessages.signupFailed,
+        ),
         code: error.code ?? error.statusCode,
       );
     } catch (error) {
@@ -90,9 +94,8 @@ class AuthRepository {
         }
         throw RegistrationException(
           stage: RegistrationFailureStage.backendProfileResolution,
-          userMessage: error.code == 'SUPABASE_TOKEN_INVALID'
-              ? 'Account was created, but the backend rejected the Supabase session. Check that the app and backend use the same Supabase project.'
-              : 'Account was created, but profile setup failed. Please try logging in again.',
+          userMessage:
+              'Account was created, but profile setup failed. Please try logging in again.',
           code: error.code ?? error.statusCode?.toString(),
         );
       } catch (error) {
@@ -204,12 +207,5 @@ class AuthRepository {
       requireEmailVerification:
           response.session == null && authUser.emailConfirmedAt == null,
     );
-  }
-
-  String _signupUserMessage(supabase.AuthException error) {
-    if (error.message.toLowerCase().contains('invalid path specified')) {
-      return 'Supabase authentication is misconfigured. Check SUPABASE_URL and try again.';
-    }
-    return error.message;
   }
 }

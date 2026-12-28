@@ -18,6 +18,12 @@ export function errorHandler(err: Error, _req: Request, res: Response, _next: Ne
     return;
   }
 
+  if (err instanceof AppError && err.statusCode >= 500) {
+    const message = 'FoodMatch is temporarily unavailable. Please try again later.';
+    res.status(err.statusCode).json({ error: message, message, code: err.code ?? 'INTERNAL_SERVER_ERROR' });
+    return;
+  }
+
   if (err instanceof AppError) {
     res.status(err.statusCode).json({
       error: err.message,
@@ -43,8 +49,8 @@ export function errorHandler(err: Error, _req: Request, res: Response, _next: Ne
     console.error('[AuthProfile] missing profile before domain write');
     console.error('[AuthProfile] hint=Run repair:supabase-profiles or verify profile upsert uses the same DB as domain repositories.');
     res.status(500).json({
-      error: 'User profile is not ready',
-      message: 'User profile is not ready',
+      error: 'Your profile could not be loaded. Please try again.',
+      message: 'Your profile could not be loaded. Please try again.',
       code: 'SUPABASE_PROFILE_MISSING'
     });
     return;
@@ -57,8 +63,8 @@ export function errorHandler(err: Error, _req: Request, res: Response, _next: Ne
 
   console.error('[ErrorHandler] unexpected request error');
   res.status(500).json({
-    error: 'Server is not available right now. Please try again later.',
-    message: 'Server is not available right now. Please try again later.',
+    error: 'FoodMatch is temporarily unavailable. Please try again later.',
+    message: 'FoodMatch is temporarily unavailable. Please try again later.',
     code: 'INTERNAL_SERVER_ERROR'
   });
 }
