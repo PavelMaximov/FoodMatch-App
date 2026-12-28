@@ -284,6 +284,7 @@ class _RecipeResultsPageState extends State<RecipeResultsPage> {
                   onFilterTap: _openFilters,
                 ),
               ),
+              const SizedBox(height: 15),
               if (_showRecentSearches)
                 RecentSearchBlock(
                   searches: _history.items,
