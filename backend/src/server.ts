@@ -1,12 +1,13 @@
 import { createApp } from './app/createApp';
 import { env } from './config/env';
 import { logSupabaseConfigDiagnostics } from './config/supabase';
+import { queryPostgres } from './shared/db/postgresClient';
 
 async function bootstrap() {
   logSupabaseConfigDiagnostics();
   console.info(`[DomainStore] active=${env.DATA_STORE}`);
   console.info(`[Runtime] nodeEnv=${env.NODE_ENV}`);
-  await import('./shared/db/postgresClient').then(({ queryPostgres }) => queryPostgres('select 1'));
+  await queryPostgres('select 1');
   console.info('[Database] postgres connected');
   console.info('[MongoDB] runtime disabled');
 
