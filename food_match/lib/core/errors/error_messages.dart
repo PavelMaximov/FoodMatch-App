@@ -37,6 +37,8 @@ class ErrorMessages {
     return fallback ?? unexpected;
   }
 
+  static const customDishLimit =
+      'You reached your dish limit. Remove one of your dishes to add a new one.';
   static const offline = 'Check your internet connection and try again.';
   static const loginFailed = 'Could not log in. Please try again.';
   static const signupFailed = 'Account creation failed. Please try again.';
@@ -80,6 +82,8 @@ class ErrorMessages {
 
   static String fromApiException(ApiException error, {String? fallback}) {
     switch (error.code) {
+      case 'INVALID_RESPONSE':
+        return serverUnavailable;
       case 'SUPABASE_PROFILE_MISSING':
         return profileNotReady;
       case 'REQUEST_SCOPE_CHANGED':
@@ -87,7 +91,7 @@ class ErrorMessages {
       case 'CLOUDINARY_UPLOAD_FAILED':
         return uploadFailed;
       case 'PREMIUM_CUSTOM_DISH_LIMIT':
-        return 'Free accounts can create up to 3 custom dishes. Upgrade for unlimited dishes.';
+        return customDishLimit;
       case 'INVALID_IMAGE_TYPE':
         return 'Choose a JPG, PNG or WebP photo.';
       case 'IMAGE_TOO_LARGE':

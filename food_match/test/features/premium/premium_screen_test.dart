@@ -1,3 +1,4 @@
+import '../../helpers/store_fixture.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -31,7 +32,10 @@ void main() {
   setUpAll(loadPremiumTestFonts);
   Future<void> pump(WidgetTester tester, {Widget? home}) async {
     await tester.pumpWidget(
-      MaterialApp(theme: AppTheme.light, home: home ?? const PremiumScreen()),
+      MaterialApp(
+        theme: AppTheme.light,
+        home: home ?? const PremiumScreen(purchaseCoordinator: StoreFixture()),
+      ),
     );
     await tester.pumpAndSettle();
   }
@@ -58,7 +62,7 @@ void main() {
     expect(find.byType(AppBar), findsNothing);
     expect(card(tester, PremiumPlanSelection.yearly).selected, isTrue);
     expect(card(tester, PremiumPlanSelection.monthly).selected, isFalse);
-    expect(find.text('Start 7-day free trial'), findsOneWidget);
+    expect(find.text('Continue with Yearly'), findsOneWidget);
     expect(find.byType(FilledButton), findsOneWidget);
   });
 
@@ -78,7 +82,7 @@ void main() {
         tester,
         home: ChangeNotifierProvider.value(
           value: provider,
-          child: const PremiumScreen(),
+          child: const PremiumScreen(purchaseCoordinator: StoreFixture()),
         ),
       );
       await tester.tap(plan('monthly'));
@@ -87,7 +91,10 @@ void main() {
       expect(find.text('Continue with Monthly'), findsOneWidget);
       await tester.tap(cta);
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('Subscriptions coming soon'), findsOneWidget);
+      expect(
+        find.text('Subscriptions are unavailable. Please try again later.'),
+        findsOneWidget,
+      );
       ScaffoldMessenger.of(tester.element(cta)).clearSnackBars();
       await tester.pumpAndSettle();
       await tester.tap(plan('yearly'));
@@ -95,7 +102,10 @@ void main() {
       expect(card(tester, PremiumPlanSelection.yearly).selected, isTrue);
       await tester.tap(cta);
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('Subscriptions coming soon'), findsOneWidget);
+      expect(
+        find.text('Subscriptions are unavailable. Please try again later.'),
+        findsOneWidget,
+      );
       ScaffoldMessenger.of(tester.element(cta)).clearSnackBars();
       await tester.pumpAndSettle();
       final restore = find.byKey(const ValueKey('premium-restore'));
@@ -104,7 +114,10 @@ void main() {
       expect(restore.hitTestable(), findsOneWidget);
       await tester.tap(restore);
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('Subscriptions coming soon'), findsOneWidget);
+      expect(
+        find.text('Subscriptions are unavailable. Please try again later.'),
+        findsOneWidget,
+      );
       expect(provider.entitlements, same(entitlement));
       expect(provider.resolutionState, resolution);
       expect(provider.isPremium, isFalse);
@@ -142,7 +155,7 @@ void main() {
                 ),
                 child: child!,
               ),
-              home: const PremiumScreen(),
+              home: const PremiumScreen(purchaseCoordinator: StoreFixture()),
             ),
           );
           await tester.pumpAndSettle();
@@ -193,7 +206,10 @@ void main() {
         builder: (context) => Scaffold(
           body: TextButton(
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const PremiumScreen()),
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    const PremiumScreen(purchaseCoordinator: StoreFixture()),
+              ),
             ),
             child: const Text('Open'),
           ),
@@ -228,7 +244,7 @@ void main() {
           ).copyWith(textScaler: const TextScaler.linear(2)),
           child: child!,
         ),
-        home: const PremiumScreen(),
+        home: const PremiumScreen(purchaseCoordinator: StoreFixture()),
       ),
     );
     await tester.pumpAndSettle();

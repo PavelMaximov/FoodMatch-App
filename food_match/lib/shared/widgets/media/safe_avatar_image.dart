@@ -21,7 +21,16 @@ class SafeAvatarImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final File? preview = localPreview;
+    final file = localPreview;
+    final preview = file == null
+        ? null
+        : Image.file(
+            file,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => const Icon(Icons.person),
+          );
     return SizedBox(
       width: size,
       height: size,
@@ -29,10 +38,12 @@ class SafeAvatarImage extends StatelessWidget {
         fit: StackFit.expand,
         children: <Widget>[
           ClipOval(
-            child: preview != null
-                ? Image.file(preview, width: size, height: size, fit: BoxFit.cover)
+            child: preview != null && isUploading
+                ? preview
                 : SafeNetworkImage(
                     imageUrl: imageUrl,
+                    loadingFallback: preview,
+                    errorFallback: preview,
                     usage: ImageUsage.avatarLarge,
                     width: size,
                     height: size,
@@ -43,9 +54,19 @@ class SafeAvatarImage extends StatelessWidget {
           ),
           if (isUploading)
             DecoratedBox(
-              decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.28), shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.28),
+                shape: BoxShape.circle,
+              ),
               child: const Center(
-                child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                ),
               ),
             ),
         ],

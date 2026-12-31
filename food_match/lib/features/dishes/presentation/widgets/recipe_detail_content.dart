@@ -246,7 +246,9 @@ class _RecipeContent extends StatelessWidget {
                                 ),
                               ),
                       ),
-                      if (shoppingIngredients.isNotEmpty) ...<Widget>[
+                      if (shoppingIngredients.isNotEmpty &&
+                          (!groceryListLocked ||
+                              context.storeOffersEnabled)) ...<Widget>[
                         const SizedBox(width: AppDimensions.paddingS),
                         ConstrainedBox(
                           constraints: BoxConstraints(

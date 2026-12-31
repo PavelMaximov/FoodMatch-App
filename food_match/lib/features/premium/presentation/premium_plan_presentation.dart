@@ -1,101 +1,68 @@
 import '../../../l10n/app_localizations.dart';
 import '../domain/premium_purchase.dart';
 
-/// Display selection only; never an entitlement or purchase state.
 enum PremiumPlanSelection { monthly, yearly }
 
+/// A plan is displayable only when the store supplied its price.
 class PremiumPlanPresentation {
-  const PremiumPlanPresentation({
-    required this.selection,
-    required this.title,
-    required this.price,
-    required this.suffix,
-    required this.detail,
-    required this.cta,
-    this.badge,
-    this.storeProduct,
-  });
-  final PremiumPlanSelection selection;
-  final String title, price, suffix, detail, cta;
-  final String? badge;
-  final PremiumStoreProduct? storeProduct;
+  const PremiumPlanPresentation._(this.storeProduct, this.savings);
+
+  final PremiumStoreProduct storeProduct;
+  final int? savings;
+
+  bool get _monthly => storeProduct.product == PremiumProduct.monthly;
+  PremiumPlanSelection get selection =>
+      _monthly ? PremiumPlanSelection.monthly : PremiumPlanSelection.yearly;
+  String get title => _monthly ? 'Monthly' : 'Yearly';
+  String get price => storeProduct.localizedPrice;
+  String get suffix => _monthly ? '/ month' : '/ year';
 
   String localizedDetail(AppLocalizations copy) {
-    final intro = storeProduct?.introOffer;
+    final intro = storeProduct.introOffer;
     if (intro != null && intro.eligible == true) {
       return copy.text('plan.offer', {
         'period': intro.period,
         'price': intro.localizedPrice,
       });
     }
-    return copy.text(detail);
+    return copy.text('Cancel any time');
   }
 
   String localizedCta(AppLocalizations copy) {
-    if (storeProduct == null) return copy.text(cta);
-    final hasOffer = storeProduct!.introOffer?.eligible == true;
+    final hasOffer = storeProduct.introOffer?.eligible == true;
     return copy.text(hasOffer ? 'plan.offerCta' : 'plan.cta', {
       'plan': copy.text(title),
     });
   }
 
-  static PremiumPlanPresentation forSelection(
-    PremiumPlanSelection selection,
+  static List<PremiumPlanPresentation> available(
     List<PremiumStoreProduct> products,
   ) {
-    final fallback = selection == PremiumPlanSelection.monthly
-        ? monthly
-        : yearly;
-    final product = selection == PremiumPlanSelection.monthly
-        ? PremiumProduct.monthly
-        : PremiumProduct.yearly;
-    for (final value in products) {
-      if (value.product == product &&
-          value.availability == StoreAvailability.available) {
-        return fallback.withStoreProduct(value);
-      }
+    final valid = {
+      for (final p in products)
+        if (p.availability == StoreAvailability.available &&
+            p.localizedPrice.trim().isNotEmpty &&
+            p.productId.trim().isNotEmpty &&
+            p.rawPrice.isFinite &&
+            p.rawPrice > 0)
+          p.product: p,
+    };
+    final month = valid[PremiumProduct.monthly];
+    final year = valid[PremiumProduct.yearly];
+    int? savings;
+    if (month != null &&
+        year != null &&
+        month.provider == year.provider &&
+        month.currencyCode.isNotEmpty &&
+        month.currencyCode == year.currencyCode &&
+        month.billingPeriod == 'P1M' &&
+        year.billingPeriod == 'P1Y') {
+      final percent = 100 * (1 - year.rawPrice / (12 * month.rawPrice));
+      if (percent >= 1 && percent < 100) savings = percent.floor();
     }
-    return fallback;
+    return [
+      if (month != null) PremiumPlanPresentation._(month, null),
+      if (year != null) PremiumPlanPresentation._(year, savings),
+    ];
   }
-
-  PremiumPlanPresentation withStoreProduct(PremiumStoreProduct? product) {
-    if (product == null ||
-        product.availability != StoreAvailability.available) {
-      return this;
-    }
-    final intro = product.introOffer;
-    // Real price and trial eligibility must come from store metadata.
-    final trial = intro != null && intro.eligible == true;
-    return PremiumPlanPresentation(
-      selection: selection,
-      title: title,
-      price: product.localizedPrice,
-      storeProduct: product,
-      suffix: suffix,
-      detail: intro != null && intro.eligible == true
-          ? '${intro.period} introductory offer: ${intro.localizedPrice}'
-          : 'Cancel any time',
-      cta: trial ? 'Continue with $title offer' : 'Continue with $title',
-    );
-  }
-
-  // TODO(IAP): Replace marketing fallbacks with localized store metadata,
-  // introductory-offer eligibility, and calculated savings.
-  static const monthly = PremiumPlanPresentation(
-    selection: PremiumPlanSelection.monthly,
-    title: 'Monthly',
-    price: '€3.99',
-    suffix: '/ month',
-    detail: 'Cancel any time',
-    cta: 'Continue with Monthly',
-  );
-  static const yearly = PremiumPlanPresentation(
-    selection: PremiumPlanSelection.yearly,
-    title: 'Yearly',
-    price: '€29.99',
-    suffix: '/ year',
-    detail: '7-day free trial',
-    cta: 'Start 7-day free trial',
-    badge: 'Save 37%',
-  );
 }

@@ -9,6 +9,7 @@ import '../../../core/theme/notification_theme.dart';
 import '../../../core/utils/food_match_notifications.dart';
 import '../domain/premium_entry_point.dart';
 import 'premium_plan_presentation.dart';
+import 'store_access.dart';
 import 'widgets/compact_premium_widgets.dart';
 import 'widgets/premium_food_background.dart';
 
@@ -16,10 +17,10 @@ class PremiumScreen extends StatefulWidget {
   const PremiumScreen({
     super.key,
     this.entryPoint = PremiumEntryPoint.overview,
-    this.purchaseCoordinator = const UnavailablePremiumPurchaseCoordinator(),
+    this.purchaseCoordinator,
   });
   final PremiumEntryPoint entryPoint;
-  final PremiumPurchaseCoordinator purchaseCoordinator;
+  final PremiumPurchaseCoordinator? purchaseCoordinator;
   @override
   State<PremiumScreen> createState() => _PremiumScreenState();
 }
@@ -27,35 +28,55 @@ class PremiumScreen extends StatefulWidget {
 class _PremiumScreenState extends State<PremiumScreen> {
   PremiumPlanSelection _selection = PremiumPlanSelection.yearly;
 
+  late final _coordinator =
+      widget.purchaseCoordinator ?? context.purchaseCoordinator;
   late final PremiumPurchaseController _purchases = PremiumPurchaseController(
-    coordinator: widget.purchaseCoordinator,
+    coordinator: _coordinator,
     refreshEntitlements: () => context.read<PremiumProvider>().forceRefresh(),
   );
-  List<PremiumStoreProduct> _products = const [];
+  List<PremiumPlanPresentation> _plans = const [];
+  bool _loading = false;
+  bool _busy = false;
 
   @override
   void initState() {
     super.initState();
-    _loadProducts();
+    if (_connected) _loadProducts();
   }
 
+  bool get _connected =>
+      _coordinator.availability == StoreAvailability.available;
+
   Future<void> _loadProducts() async {
+    if (_loading || !_connected) return;
+    setState(() => _loading = true);
     try {
-      final products = await widget.purchaseCoordinator.loadProducts();
-      if (mounted) setState(() => _products = products);
+      final products = await _coordinator.loadProducts().timeout(
+        const Duration(seconds: 15),
+      );
+      if (!mounted) return;
+      _plans = PremiumPlanPresentation.available(products);
+      if (_plans.isNotEmpty) _selection = _plans.last.selection;
     } catch (_) {
-      // Store outages keep the marketing fallback visible.
+      _plans = const [];
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
   Future<void> _operate({bool restore = false}) async {
-    _purchases.selection = _selection == PremiumPlanSelection.monthly
-        ? PremiumProduct.monthly
-        : PremiumProduct.yearly;
+    if (_busy || !_connected || _plans.isEmpty) return;
+    _purchases.selection = _plans
+        .firstWhere((p) => p.selection == _selection)
+        .storeProduct
+        .product;
+    setState(() => _busy = true);
     final result = await (restore
         ? _purchases.restore()
         : _purchases.purchase());
-    if (!mounted || result.message == null) return;
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (result.message == null) return;
     FoodMatchNotifications.show(
       context,
       type: result.state == PurchaseFlowState.error
@@ -66,7 +87,40 @@ class _PremiumScreenState extends State<PremiumScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    if (_plans.isEmpty) {
+      return Scaffold(
+        backgroundColor: context.fmColors.background,
+        appBar: AppBar(title: Text(context.tr('FoodMatch Premium'))),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: _loading
+                ? const CircularProgressIndicator()
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        context.tr(
+                          'Subscriptions are unavailable. Please try again later.',
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      if (_connected)
+                        TextButton(
+                          onPressed: _loadProducts,
+                          child: Text(context.tr('Retry')),
+                        ),
+                    ],
+                  ),
+          ),
+        ),
+      );
+    }
+    return _buildPlans(context);
+  }
+
+  Widget _buildPlans(BuildContext context) => Scaffold(
     backgroundColor: context.fmColors.background,
     body: Stack(
       fit: StackFit.expand,
@@ -102,14 +156,16 @@ class _PremiumScreenState extends State<PremiumScreen> {
                     PremiumBenefitsCard(compact: dense),
                     PremiumPlansSection(
                       selection: _selection,
-                      products: _products,
-                      onSelected: (value) => setState(() => _selection = value),
+                      plans: _plans,
+                      onSelected: (value) {
+                        if (!_busy) setState(() => _selection = value);
+                      },
                     ),
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton(
                         key: const ValueKey('premium-cta'),
-                        onPressed: () => _operate(),
+                        onPressed: _busy ? null : () => _operate(),
                         style: FilledButton.styleFrom(
                           backgroundColor:
                               context.fmColors.buttonPrimaryBackground,
@@ -123,14 +179,17 @@ class _PremiumScreenState extends State<PremiumScreen> {
                           shape: const StadiumBorder(),
                         ),
                         child: Text(
-                          PremiumPlanPresentation.forSelection(
-                            _selection,
-                            _products,
-                          ).localizedCta(context.copy),
+                          _plans
+                              .firstWhere(
+                                (plan) => plan.selection == _selection,
+                              )
+                              .localizedCta(context.copy),
                         ),
                       ),
                     ),
-                    PremiumFooter(onRestore: () => _operate(restore: true)),
+                    PremiumFooter(
+                      onRestore: _busy ? null : () => _operate(restore: true),
+                    ),
                   ],
                 ),
               );

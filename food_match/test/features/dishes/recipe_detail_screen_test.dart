@@ -20,126 +20,141 @@ import 'package:provider/provider.dart';
 
 import '../../helpers/dish_test_data.dart';
 import '../../helpers/premium_test_fonts.dart';
+import '../../helpers/store_fixture.dart';
+import 'package:food_match/features/premium/logic/premium_purchase_coordinator.dart';
 
 void main() {
   setUpAll(loadPremiumTestFonts);
 
-  for (final (locale, textScale) in [
-    for (final locale in LocaleController.supportedLocales)
-      for (final textScale in [1.0, 2.0]) (locale, textScale),
-  ]) {
-    testWidgets(
-      'recipe tabs and shopping action fit in ${locale.languageCode} at ${textScale}x',
-      (tester) async {
-        tester.view.physicalSize = const Size(320, 568);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+  for (final withStore in [false, true]) {
+    for (final (locale, textScale) in [
+      for (final locale in LocaleController.supportedLocales)
+        for (final textScale in [1.0, 2.0]) (locale, textScale),
+    ]) {
+      testWidgets(
+        'recipe tabs and shopping action (store $withStore) fit in ${locale.languageCode} at ${textScale}x',
+        (tester) async {
+          tester.view.physicalSize = const Size(320, 568);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
 
-        final dish = buildTestDish(
-          imageUrl: '',
-          ingredients: ['125 g mascarpone'],
-          tags: ['Recipe tag'],
-        );
-        final api = ApiService();
-        final repository = _DishRepository(api, dish);
-        final copy = AppLocalizations(locale);
-        await tester.pumpWidget(
-          MultiProvider(
-            providers: [
-              ChangeNotifierProvider<AuthProvider>(create: (_) => _Auth()),
-              ChangeNotifierProvider(
-                create: (_) => RecipeProvider(repository: repository),
+          final dish = buildTestDish(
+            imageUrl: '',
+            ingredients: ['125 g mascarpone'],
+            tags: ['Recipe tag'],
+          );
+          final api = ApiService();
+          final repository = _DishRepository(api, dish);
+          final copy = AppLocalizations(locale);
+          await tester.pumpWidget(
+            MultiProvider(
+              providers: [
+                if (withStore)
+                  Provider<PremiumPurchaseCoordinator>.value(
+                    value: const StoreFixture(),
+                  ),
+                ChangeNotifierProvider<AuthProvider>(create: (_) => _Auth()),
+                ChangeNotifierProvider(
+                  create: (_) => RecipeProvider(repository: repository),
+                ),
+                ChangeNotifierProvider(
+                  create: (_) => FavoritesProvider(repository: repository),
+                ),
+                ChangeNotifierProvider(
+                  create: (_) =>
+                      PremiumProvider(repository: ApiPremiumRepository(api)),
+                ),
+                ChangeNotifierProvider(create: (_) => ShoppingListProvider()),
+              ],
+              child: MaterialApp(
+                locale: locale,
+                supportedLocales: LocaleController.supportedLocales,
+                localizationsDelegates: GlobalMaterialLocalizations.delegates,
+                theme: AppTheme.light,
+                darkTheme: AppTheme.dark,
+                themeMode: locale.languageCode == 'de'
+                    ? ThemeMode.dark
+                    : ThemeMode.light,
+                builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(
+                    context,
+                  ).copyWith(textScaler: TextScaler.linear(textScale)),
+                  child: child!,
+                ),
+                home: RecipeDetailScreen(dishId: dish.id, dish: dish),
               ),
-              ChangeNotifierProvider(
-                create: (_) => FavoritesProvider(repository: repository),
-              ),
-              ChangeNotifierProvider(
-                create: (_) =>
-                    PremiumProvider(repository: ApiPremiumRepository(api)),
-              ),
-              ChangeNotifierProvider(create: (_) => ShoppingListProvider()),
-            ],
-            child: MaterialApp(
-              locale: locale,
-              supportedLocales: LocaleController.supportedLocales,
-              localizationsDelegates: GlobalMaterialLocalizations.delegates,
-              theme: AppTheme.light,
-              darkTheme: AppTheme.dark,
-              themeMode: locale.languageCode == 'de'
-                  ? ThemeMode.dark
-                  : ThemeMode.light,
-              builder: (context, child) => MediaQuery(
-                data: MediaQuery.of(
-                  context,
-                ).copyWith(textScaler: TextScaler.linear(textScale)),
-                child: child!,
-              ),
-              home: RecipeDetailScreen(dishId: dish.id, dish: dish),
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        final shoppingAction = find.widgetWithText(
-          OutlinedButton,
-          copy.text('Grocery list'),
-        );
-        expect(find.text('Recipe tag'), findsNothing);
-        final ingredientCount = find.text(copy.count('ingredients', 1));
-        expect(ingredientCount, findsOneWidget);
-        final countBounds = tester.getRect(ingredientCount);
-        final actionBounds = tester.getRect(shoppingAction);
-        final viewport = tester.getRect(find.byType(CustomScrollView));
-        expect(actionBounds.left, greaterThan(countBounds.right));
-        expect(actionBounds.right, viewport.right - AppDimensions.paddingM);
-        expect(actionBounds.center.dy, closeTo(countBounds.center.dy, 1));
-        expect(
-          actionBounds.height,
-          greaterThanOrEqualTo(kMinInteractiveDimension),
-        );
-        if (textScale == 1) {
-          final pill = find.descendant(
-            of: shoppingAction,
-            matching: find.byType(Material),
           );
+          await tester.pumpAndSettle();
+
+          final shoppingAction = find.widgetWithText(
+            OutlinedButton,
+            copy.text('Grocery list'),
+          );
+          expect(find.text('Recipe tag'), findsNothing);
+          final ingredientCount = find.text(copy.count('ingredients', 1));
+          expect(ingredientCount, findsOneWidget);
+          if (!withStore) {
+            expect(shoppingAction, findsNothing);
+            expect(find.text('Premium'), findsNothing);
+          } else {
+            final countBounds = tester.getRect(ingredientCount);
+            final actionBounds = tester.getRect(shoppingAction);
+            final viewport = tester.getRect(find.byType(CustomScrollView));
+            expect(actionBounds.left, greaterThan(countBounds.right));
+            expect(actionBounds.right, viewport.right - AppDimensions.paddingM);
+            expect(actionBounds.center.dy, closeTo(countBounds.center.dy, 1));
+            expect(
+              actionBounds.height,
+              greaterThanOrEqualTo(kMinInteractiveDimension),
+            );
+            if (textScale == 1) {
+              final pill = find.descendant(
+                of: shoppingAction,
+                matching: find.byType(Material),
+              );
+              expect(
+                tester.getSize(pill).height,
+                lessThan(kMinInteractiveDimension),
+              );
+            }
+            expect(
+              find.descendant(
+                of: shoppingAction,
+                matching: find.text('Premium'),
+              ),
+              findsOneWidget,
+            );
+
+            await tester.ensureVisible(shoppingAction);
+            await tester.pumpAndSettle();
+            expect(shoppingAction.hitTestable(), findsOneWidget);
+            await tester.tap(shoppingAction);
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 350));
+            expect(
+              find.text(copy.text('Grocery list is a Premium feature')),
+              findsOneWidget,
+            );
+            await tester.tap(find.text(copy.text('Not now')));
+            await tester.pumpAndSettle();
+          }
+          final instructions = find.text(copy.text('Instructions'));
+          await tester.ensureVisible(instructions);
+          await tester.pumpAndSettle();
+          expect(instructions.hitTestable(), findsOneWidget);
+          await tester.tap(instructions);
+          await tester.pumpAndSettle();
           expect(
-            tester.getSize(pill).height,
-            lessThan(kMinInteractiveDimension),
+            find.text(copy.text('No instructions available yet.')),
+            findsOneWidget,
           );
-        }
-        expect(
-          find.descendant(of: shoppingAction, matching: find.text('Premium')),
-          findsOneWidget,
-        );
-
-        await tester.ensureVisible(shoppingAction);
-        await tester.pumpAndSettle();
-        expect(shoppingAction.hitTestable(), findsOneWidget);
-        await tester.tap(shoppingAction);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 350));
-        expect(
-          find.text(copy.text('Grocery list is a Premium feature')),
-          findsOneWidget,
-        );
-        await tester.tap(find.text(copy.text('Not now')));
-        await tester.pumpAndSettle();
-
-        final instructions = find.text(copy.text('Instructions'));
-        await tester.ensureVisible(instructions);
-        await tester.pumpAndSettle();
-        expect(instructions.hitTestable(), findsOneWidget);
-        await tester.tap(instructions);
-        await tester.pumpAndSettle();
-        expect(
-          find.text(copy.text('No instructions available yet.')),
-          findsOneWidget,
-        );
-        expect(shoppingAction, findsNothing);
-        expect(tester.takeException(), isNull);
-      },
-    );
+          expect(shoppingAction, findsNothing);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
   }
 }
 

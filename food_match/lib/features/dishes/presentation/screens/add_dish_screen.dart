@@ -22,6 +22,7 @@ import '../../../../data/services/api_service.dart';
 import '../../../swipes/logic/swipe_provider.dart';
 import '../../../auth/logic/auth_provider.dart';
 import '../../../premium/logic/premium_provider.dart';
+import '../../../premium/presentation/store_access.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/dish_compact_card.dart';
 import '../../../../shared/widgets/empty_state.dart';
@@ -177,6 +178,18 @@ class _AddDishScreenState extends State<AddDishScreen> {
     return aliases[normalized] ?? normalized;
   }
 
+  void _showDishLimit() {
+    if (context.storeOffersEnabled) {
+      context.push('/profile/premium');
+      return;
+    }
+    FoodMatchNotifications.show(
+      context,
+      type: FoodMatchNotificationType.warning,
+      title: ErrorMessages.customDishLimit,
+    );
+  }
+
   Future<void> _submit() async {
     if (_isSubmitting) return;
     final auth = context.read<AuthProvider>();
@@ -185,7 +198,7 @@ class _AddDishScreenState extends State<AddDishScreen> {
         .read<PremiumProvider>()
         .customDishLimit;
     if (customDishLimit != null && _myDishes.length >= customDishLimit) {
-      context.push('/profile/premium');
+      _showDishLimit();
       return;
     }
     final bool isValidForm = _formKey.currentState?.validate() ?? false;
@@ -302,7 +315,7 @@ class _AddDishScreenState extends State<AddDishScreen> {
     } on ApiException catch (e) {
       if (mounted && auth.isCurrentAuthBoundary(requestVersion)) {
         if (e.code == 'PREMIUM_CUSTOM_DISH_LIMIT') {
-          context.push('/profile/premium');
+          _showDishLimit();
           return;
         }
         FoodMatchNotifications.show(

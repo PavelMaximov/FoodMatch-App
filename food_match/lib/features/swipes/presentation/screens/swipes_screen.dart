@@ -3,7 +3,6 @@ import 'package:food_match/core/utils/food_match_notifications.dart';
 import 'package:food_match/l10n/app_localizations.dart';
 import 'dart:async';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -24,6 +23,7 @@ import '../../../../data/models/user_profile.dart';
 import '../../../../data/repositories/swipe_repository.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_state.dart';
+import '../../../../shared/widgets/media/image_recovery.dart';
 import '../../../../shared/widgets/shimmer_card.dart';
 import '../../../auth/logic/auth_provider.dart';
 import '../../../couple/logic/couple_provider.dart';
@@ -116,7 +116,15 @@ class _SwipesScreenState extends State<SwipesScreen>
   _SessionResumeChoiceType? _sessionResumeChoiceType;
   String? _resumeSessionId;
   final AppFlowCoordinator _appFlow = const AppFlowCoordinator();
-  final Set<String> _preloadedImageUrls = <String>{};
+  final _preloadedImageUrls = <String>{};
+  final _failedPreloads = <String>{};
+
+  void _retryPreloads() {
+    if (_failedPreloads.isEmpty || !mounted) return;
+    _failedPreloads.clear();
+    _preloadVisibleDishImages(context.read<SwipeProvider>());
+  }
+
   DateTime? _pairMatchBurstUntil;
   OverlayEntry? _matchNotificationEntry;
   DateTime? _lastPausedAt;
@@ -140,6 +148,7 @@ class _SwipesScreenState extends State<SwipesScreen>
     _pendingInvitationCode = widget.initialInvitationCode;
     _cardActions.addListener(_onCardActionChanged);
     WidgetsBinding.instance.addObserver(this);
+    imageConnectionRestored.addListener(_retryPreloads);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) {
         return;
@@ -189,6 +198,8 @@ class _SwipesScreenState extends State<SwipesScreen>
 
   void _resetLocalFlowStateForAuthBoundary() {
     _effects.reset();
+    _failedPreloads.clear();
+    _preloadedImageUrls.clear();
     _pairDeckLoadGeneration++;
     _cardActions.reset();
     _stopPairLifecyclePolling();
@@ -235,6 +246,7 @@ class _SwipesScreenState extends State<SwipesScreen>
     _polling.dispose();
     _cardActions.removeListener(_onCardActionChanged);
     _cardActions.dispose();
+    imageConnectionRestored.removeListener(_retryPreloads);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -252,6 +264,7 @@ class _SwipesScreenState extends State<SwipesScreen>
       return;
     }
 
+    _retryPreloads();
     final DateTime resumedAt = DateTime.now();
     if (_appFlow.shouldResolveStartupOnResume(_lastPausedAt, resumedAt)) {
       unawaited(_loadExistingBackendDeckOrStart());
@@ -1388,13 +1401,11 @@ class _SwipesScreenState extends State<SwipesScreen>
       );
       if (optimizedUrl.isEmpty ||
           !CloudinaryImageUrl.isNetworkUrl(optimizedUrl) ||
+          _failedPreloads.contains(optimizedUrl) ||
           !_preloadedImageUrls.add(optimizedUrl)) {
         continue;
       }
-      precacheImage(
-        CachedNetworkImageProvider(optimizedUrl),
-        context,
-      ).catchError((_) {});
+      unawaited(_precacheDish(optimizedUrl));
     }
 
     if (_preloadedImageUrls.length > 24) {
@@ -1411,6 +1422,19 @@ class _SwipesScreenState extends State<SwipesScreen>
                   url,
             ),
       );
+    }
+  }
+
+  Future<void> _precacheDish(String url) async {
+    final authVersion = _loadedAuthBoundaryVersion;
+    final loaded = await tryPrecacheImage(context, foodImageProvider(url));
+    if (!mounted || loaded || authVersion != _loadedAuthBoundaryVersion) return;
+    if (_preloadedImageUrls.remove(url)) {
+      // Avoid issuing another request on every poll while offline.
+      if (_failedPreloads.length >= 24) {
+        _failedPreloads.remove(_failedPreloads.first);
+      }
+      _failedPreloads.add(url);
     }
   }
 

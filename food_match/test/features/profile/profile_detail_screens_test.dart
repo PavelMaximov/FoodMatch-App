@@ -1,3 +1,4 @@
+import 'package:food_match/core/links/public_pages.dart';
 import 'package:food_match/l10n/locale_controller.dart';
 import 'package:food_match/core/theme/theme_controller.dart';
 import 'dart:async';
@@ -102,8 +103,8 @@ void main() {
 
     expect(find.text('About FoodMatch'), findsOneWidget);
     expect(find.text('Version'), findsOneWidget);
-    expect(find.text('Privacy policy'), findsOneWidget);
-    expect(find.text('Terms of use'), findsOneWidget);
+    expect(find.text('Privacy policy'), PublicPage.enabled ? findsOneWidget : findsNothing);
+    expect(find.text('Terms of use'), PublicPage.enabled ? findsOneWidget : findsNothing);
   });
 
   testWidgets(
@@ -112,7 +113,7 @@ void main() {
       await tester.pumpWidget(testApp(const HelpScreen()));
 
       expect(find.text('Help'), findsOneWidget);
-      expect(find.text('Contact us'), findsOneWidget);
+      expect(find.text('Contact us'), PublicPage.enabled ? findsOneWidget : findsNothing);
       expect(find.text('Rate us'), findsNothing);
       expect(find.text('Share app'), findsNothing);
       await tester.tap(find.text('How do I join a session?'));
@@ -129,7 +130,7 @@ void main() {
     );
 
     expect(find.text('Help'), findsOneWidget);
-    expect(find.text('Contact us'), findsOneWidget);
+    expect(find.text('Contact us'), PublicPage.enabled ? findsOneWidget : findsNothing);
   });
 
   testWidgets('Match History has an image-based empty state', (

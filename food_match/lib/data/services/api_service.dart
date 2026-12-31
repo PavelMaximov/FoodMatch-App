@@ -30,7 +30,6 @@ class ApiService {
   final SupabaseClient? _supabase;
   final String? Function()? _accessTokenProvider;
   static const Duration _timeout = Duration(seconds: 15);
-  static const int _maxRetries = 1;
   static const Duration _minRequestInterval = Duration(milliseconds: 300);
   static bool _didLogApiConfig = false;
 
@@ -121,8 +120,10 @@ class ApiService {
       await _throttle();
       AppLogger.api('GET', uri.toString());
       final stopwatch = Stopwatch()..start();
-      var response = await _requestWithRetry(
+      var response = await _request(
+        assertCurrentScope,
         () => _client.get(uri, headers: _getHeaders(assertCurrentScope: assertCurrentScope)),
+        retryRead: true,
       );
       response = await _refreshAndRetryIfUnauthorized(
         endpoint,
@@ -159,7 +160,8 @@ class ApiService {
       await _throttle();
       AppLogger.api('POST', uri.toString());
       final stopwatch = Stopwatch()..start();
-      var response = await _requestWithRetry(
+      var response = await _request(
+        assertCurrentScope,
         () => _client.post(uri, headers: _getHeaders(assertCurrentScope: assertCurrentScope), body: jsonEncode(body)),
       );
       response = await _refreshAndRetryIfUnauthorized(
@@ -206,7 +208,8 @@ class ApiService {
       await _throttle();
       AppLogger.api('PUT', uri.toString());
       final stopwatch = Stopwatch()..start();
-      var response = await _requestWithRetry(
+      var response = await _request(
+        assertCurrentScope,
         () => _client.put(uri, headers: _getHeaders(assertCurrentScope: assertCurrentScope), body: jsonEncode(body)),
       );
       response = await _refreshAndRetryIfUnauthorized(
@@ -244,7 +247,8 @@ class ApiService {
       await _throttle();
       AppLogger.api('PATCH', uri.toString());
       final stopwatch = Stopwatch()..start();
-      var response = await _requestWithRetry(
+      var response = await _request(
+        assertCurrentScope,
         () =>
             _client.patch(uri, headers: _getHeaders(assertCurrentScope: assertCurrentScope), body: jsonEncode(body)),
       );
@@ -284,7 +288,8 @@ class ApiService {
       await _throttle();
       AppLogger.api('DELETE', uri.toString());
       final stopwatch = Stopwatch()..start();
-      var response = await _requestWithRetry(
+      var response = await _request(
+        assertCurrentScope,
         () => _client.delete(uri, headers: _getHeaders(assertCurrentScope: assertCurrentScope)),
       );
       response = await _refreshAndRetryIfUnauthorized(
@@ -327,7 +332,7 @@ class ApiService {
       await _throttle();
       AppLogger.api('POST-MULTIPART', uri.toString());
       final stopwatch = Stopwatch()..start();
-      var response = await _requestWithRetry(() async {
+      var response = await _request(assertCurrentScope, () async {
         final headers = _getHeaders(withAuth: true, assertCurrentScope: assertCurrentScope)..remove('Content-Type');
         final request = http.MultipartRequest('POST', uri)
           ..headers.addAll(headers)
@@ -440,20 +445,30 @@ class ApiService {
       _supabase?.auth.currentSession?.accessToken ??
       _token;
 
-  Future<http.Response> _requestWithRetry(
-    Future<http.Response> Function() request,
-  ) async {
-    int attempt = 0;
-    while (true) {
+  // A dropped response does not imply a failed write. Only replay reads.
+  Future<http.Response> _request(
+    void Function() assertCurrentScope,
+    Future<http.Response> Function() send, {
+    bool retryRead = false,
+  }) async {
+    Future<http.Response> attempt() async {
+      assertCurrentScope();
       try {
-        return await request().timeout(_timeout);
-      } catch (e) {
-        if (e is ApiException && e.code == 'REQUEST_SCOPE_CHANGED') rethrow;
-        attempt++;
-        if (attempt > _maxRetries) rethrow;
-        AppLogger.info('Retrying request: attempt $attempt');
-        await Future<void>.delayed(const Duration(seconds: 1));
+        return await send().timeout(_timeout);
+      } catch (_) {
+        assertCurrentScope();
+        rethrow;
       }
+    }
+
+    try {
+      return await attempt();
+    } catch (error) {
+      if (!retryRead || !(_isSocketException(error) || error is TimeoutException)) {
+        rethrow;
+      }
+      await Future<void>.delayed(const Duration(seconds: 1));
+      return attempt();
     }
   }
 
@@ -503,7 +518,11 @@ class ApiService {
   dynamic _handleResponse(http.Response response) {
     if (response.statusCode >= 200 && response.statusCode < 300) {
       if (response.body.isEmpty) return null;
-      return jsonDecode(response.body);
+      try {
+        return jsonDecode(response.body);
+      } on FormatException {
+        throw const ApiException(AppStrings.serverError, code: 'INVALID_RESPONSE');
+      }
     }
 
     throw ApiException(

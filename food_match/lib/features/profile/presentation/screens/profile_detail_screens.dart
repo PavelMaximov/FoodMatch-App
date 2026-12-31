@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import '../../../premium/presentation/store_access.dart';
 
 import '../../../../core/theme/theme_controller.dart';
 import '../../../../core/theme/notification_theme.dart';
@@ -353,19 +354,21 @@ class ProfileSettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) => _DetailScaffold(
     title: 'Settings',
     children: <Widget>[
-      const _Header('Subscription'),
-      _ActionCard(
-        children: <Widget>[
-          ListTile(
-            leading: const Icon(Icons.workspace_premium_outlined),
-            title: Text(context.tr('Premium subscription')),
-            subtitle: Text(
-              context.tr('See your plan and available subscription options.'),
+      if (context.storeOffersEnabled) ...[
+        const _Header('Subscription'),
+        _ActionCard(
+          children: <Widget>[
+            ListTile(
+              leading: const Icon(Icons.workspace_premium_outlined),
+              title: Text(context.tr('Premium subscription')),
+              subtitle: Text(
+                context.tr('See your plan and available subscription options.'),
+              ),
+              onTap: () => context.push('/profile/premium'),
             ),
-            onTap: () => context.push('/profile/premium'),
-          ),
-        ],
-      ),
+          ],
+        ),
+      ],
       const _Header('General'),
       _ActionCard(
         children: <Widget>[
@@ -686,21 +689,23 @@ class AboutFoodMatchScreen extends StatelessWidget {
             title: 'Version',
             value: '0.1.0',
           ),
-          _DetailRow(
-            icon: Icons.policy_outlined,
-            title: 'Privacy Policy',
-            onTap: () => PublicPage.privacy.open(context),
-          ),
-          _DetailRow(
-            icon: Icons.description_outlined,
-            title: 'Terms of Use',
-            onTap: () => PublicPage.terms.open(context),
-          ),
-          _DetailRow(
-            icon: Icons.business_outlined,
-            title: 'Legal notice',
-            onTap: () => PublicPage.imprint.open(context),
-          ),
+          if (PublicPage.enabled) ...[
+            _DetailRow(
+              icon: Icons.policy_outlined,
+              title: 'Privacy Policy',
+              onTap: () => PublicPage.privacy.open(context),
+            ),
+            _DetailRow(
+              icon: Icons.description_outlined,
+              title: 'Terms of Use',
+              onTap: () => PublicPage.terms.open(context),
+            ),
+            _DetailRow(
+              icon: Icons.business_outlined,
+              title: 'Legal notice',
+              onTap: () => PublicPage.imprint.open(context),
+            ),
+          ],
         ],
       ),
     ],
@@ -715,11 +720,12 @@ class HelpScreen extends StatelessWidget {
     children: <Widget>[
       _ActionCard(
         children: <Widget>[
-          _DetailRow(
-            icon: Icons.mail_outline,
-            title: 'Contact Us',
-            onTap: () => PublicPage.support.open(context),
-          ),
+          if (PublicPage.enabled)
+            _DetailRow(
+              icon: Icons.mail_outline,
+              title: 'Contact Us',
+              onTap: () => PublicPage.support.open(context),
+            ),
           ExpansionTile(
             title: Text(context.tr('How do I reset my password?')),
             children: [
