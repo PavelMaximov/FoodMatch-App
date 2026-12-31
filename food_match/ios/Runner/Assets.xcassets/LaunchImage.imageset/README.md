@@ -1,7 +1,10 @@
-# FoodMatch launch images
+# FoodMatch launch assets
 
-Export the drawing in `assets/logos/foodmatch_logo.svg` at widths 200, 400 and
-600 px. Center each export on a transparent 200 × 44 pt canvas at the matching
-scale. The storyboard uses the same dimensions and a white background.
+The launch image uses the white and orange FoodMatch wordmark. Trim transparent
+padding, preserve the aspect ratio and center it on transparent 200 × 44 pt
+canvases at 1x, 2x and 3x. Keep the storyboard background at sRGB #2D2926,
+matching the opaque cherry icon, Android launch theme and Flutter splash.
 
-The app icons in the adjacent asset set use the vertical logo on opaque white.
+Android uses a 200 dp wordmark before API 31 and a 180 dp wordmark centered on
+a transparent 288 dp square for the system splash from API 31. The adaptive
+launcher foreground uses the cherries only, centered on a 108 dp square.
