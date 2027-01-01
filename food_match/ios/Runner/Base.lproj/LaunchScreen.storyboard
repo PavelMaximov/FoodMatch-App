@@ -18,8 +18,8 @@
                         <subviews>
                             <imageView opaque="NO" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleAspectFit" image="LaunchImage" translatesAutoresizingMaskIntoConstraints="NO" id="YRO-k0-Ey4">
                                 <constraints>
-                                    <constraint firstAttribute="width" constant="200" id="cGm-zX-8Ea"/>
-                                    <constraint firstAttribute="height" constant="44" id="V6k-4Y-7TZ"/>
+                                    <constraint firstAttribute="width" constant="264" id="cGm-zX-8Ea"/>
+                                    <constraint firstAttribute="height" constant="58" id="V6k-4Y-7TZ"/>
                                 </constraints>
                             </imageView>
                         </subviews>
@@ -36,6 +36,6 @@
         </scene>
     </scenes>
     <resources>
-        <image name="LaunchImage" width="200" height="44"/>
+        <image name="LaunchImage" width="264" height="58"/>
     </resources>
 </document>

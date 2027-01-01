@@ -1,7 +1,8 @@
-import 'package:food_match/l10n/app_localizations.dart';
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:food_match/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lottie/lottie.dart';
 
@@ -109,9 +110,9 @@ class FoodMatchSplashScreen extends StatelessWidget {
         child: LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
             final bool isLarge = constraints.maxWidth >= 700;
-            final double logoWidth = (constraints.maxWidth * 0.76).clamp(
-              260.0,
-              620.0,
+            final double logoWidth = math.min(
+              constraints.maxWidth * 0.86,
+              math.min(constraints.maxHeight * 1.6, 680.0),
             );
             final double progressWidth = (constraints.maxWidth * 0.57).clamp(
               220.0,
@@ -167,7 +168,9 @@ class FoodMatchSplashScreen extends StatelessWidget {
                 Positioned(
                   left: 0,
                   right: 0,
-                  bottom: isLarge ? 110 : 88,
+                  bottom: constraints.maxHeight < 500
+                      ? 24
+                      : (isLarge ? 110 : 88),
                   child: Center(
                     child: Semantics(
                       label: context.tr('Starting FoodMatch'),
