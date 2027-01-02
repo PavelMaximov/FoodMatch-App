@@ -22,3 +22,6 @@ build/
 
 
 .dart_defines.local.json
+
+# Local iOS release checks
+__pycache__/

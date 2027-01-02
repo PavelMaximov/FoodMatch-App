@@ -2,6 +2,7 @@ import 'package:food_match/core/links/public_pages.dart';
 import 'package:food_match/l10n/locale_controller.dart';
 import 'package:food_match/core/theme/theme_controller.dart';
 import 'dart:async';
+import 'dart:io';
 import 'package:food_match/features/auth/logic/auth_provider.dart';
 import 'package:food_match/data/models/measurement_system.dart';
 import 'package:flutter/material.dart';
@@ -103,6 +104,15 @@ void main() {
 
     expect(find.text('About FoodMatch'), findsOneWidget);
     expect(find.text('Version'), findsOneWidget);
+    final version = File('pubspec.yaml')
+        .readAsLinesSync()
+        .singleWhere((line) => line.startsWith('version:'))
+        .split(':')
+        .last
+        .split('+')
+        .first
+        .trim();
+    expect(find.text(version), findsOneWidget);
     expect(find.text('Privacy policy'), PublicPage.enabled ? findsOneWidget : findsNothing);
     expect(find.text('Terms of use'), PublicPage.enabled ? findsOneWidget : findsNothing);
   });

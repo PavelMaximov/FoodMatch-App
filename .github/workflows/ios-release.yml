@@ -7,6 +7,10 @@ on:
       - 'food_match/lib/**'
       - 'food_match/pubspec.*'
       - 'food_match/tool/*ios*'
+      - 'food_match/test/features/profile/profile_detail_screens_test.dart'
+      - 'food_match/test/core/config/**'
+      - 'food_match/test/core/session_invitation_test.dart'
+      - 'food_match/test/features/auth/password_recovery_test.dart'
       - 'codemagic.yaml'
       - '.github/workflows/ios-release.yml'
   workflow_dispatch:
@@ -40,7 +44,10 @@ jobs:
         run: |
           python3 -m unittest discover -s tool -p 'test_ios*.py'
           flutter pub get --enforce-lockfile
-          flutter test --no-pub test/core/config/ test/core/session_invitation_test.dart test/features/auth/password_recovery_test.dart
+          flutter test --no-pub \
+            test/core/config/ test/core/session_invitation_test.dart \
+            test/features/auth/password_recovery_test.dart \
+            test/features/profile/profile_detail_screens_test.dart
       - name: Compile device release without signing or publishing
         run: |
           flutter build ios --release --no-codesign --no-pub \
