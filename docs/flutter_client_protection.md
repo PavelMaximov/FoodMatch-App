@@ -32,7 +32,7 @@ Relevant build-time switches:
 
 - `ALLOW_INSECURE_HTTP_FOR_DEV=true` by default for debug/local development.
 - `REQUIRE_HTTPS_IN_RELEASE=true` by default.
-- `PRODUCTION_API_HOST=api.foodmatch.app` placeholder.
+- `PRODUCTION_API_HOST=api.food-match.net` by default.
 - `ENABLE_SCREEN_SECURITY=false` by default, including development.
 - `ENABLE_PRIVACY_OVERLAY=true` by default.
 

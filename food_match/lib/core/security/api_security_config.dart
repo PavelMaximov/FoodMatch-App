@@ -7,7 +7,7 @@ class ApiSecurityConfig {
 
   static const String productionApiHost = String.fromEnvironment(
     'PRODUCTION_API_HOST',
-    defaultValue: 'api.foodmatch.app',
+    defaultValue: 'api.food-match.net',
   );
 
   static const bool allowInsecureHttpForDev = bool.fromEnvironment(

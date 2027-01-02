@@ -1,0 +1,58 @@
+name: iOS release check
+
+on:
+  pull_request:
+    paths:
+      - 'food_match/ios/**'
+      - 'food_match/lib/**'
+      - 'food_match/pubspec.*'
+      - 'food_match/tool/*ios*'
+      - 'food_match/test/features/profile/profile_detail_screens_test.dart'
+      - 'food_match/test/core/config/**'
+      - 'food_match/test/core/session_invitation_test.dart'
+      - 'food_match/test/features/auth/password_recovery_test.dart'
+      - 'codemagic.yaml'
+      - '.github/workflows/ios-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unsigned-release:
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: food_match
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Set up Flutter 3.41.7 and inspect Xcode
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          git clone --depth 1 --branch 3.41.7 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = cc0734ac716fbb8b90f3f9db8020958b1553afa7
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Check client settings and link handling
+        run: |
+          python3 -m unittest discover -s tool -p 'test_ios*.py'
+          flutter pub get --enforce-lockfile
+          flutter test --no-pub \
+            test/core/config/ test/core/session_invitation_test.dart \
+            test/features/auth/password_recovery_test.dart \
+            test/features/profile/profile_detail_screens_test.dart
+      - name: Compile device release without signing or publishing
+        run: |
+          flutter build ios --release --no-codesign --no-pub \
+            --build-number="$GITHUB_RUN_NUMBER" \
+            --dart-define=API_BASE_URL=https://api.food-match.net \
+            --dart-define=SUPABASE_URL=https://ci.invalid \
+            --dart-define=SUPABASE_ANON_KEY=ci-placeholder
+          python3 tool/check_ios_app.py build/ios/iphoneos/Runner.app "$GITHUB_RUN_NUMBER"

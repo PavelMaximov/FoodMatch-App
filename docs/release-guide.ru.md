@@ -109,21 +109,54 @@ npx supabase db push --dry-run --workdir ..
 
 ## 7. TestFlight и App Review
 
-1. В Apple Developer зарегистрируй уникальный Bundle ID, например net.foodmatch.app, если он доступен. Текущее значение com.example.foodMatch тестовое. В Xcode открой ios/Runner.xcworkspace, выбери Runner → Signing & Capabilities, свою Team и одинаковый ID для всех конфигураций. Согласуй расширения и тестовые цели. Проверь URL scheme foodmatch и тексты разрешений камеры и фото. Для Android отдельно замени com.example и отладочную подпись.
-2. В App Store Connect открой My Apps → «+» → New App. Выбери iOS, язык, название, зарегистрированный Bundle ID и собственный уникальный SKU. Проверь договоры и статус продавца для ЕС.
-3. На Mac с поддерживаемыми Xcode и iOS SDK либо на подписанном macOS CI из food_match выполни следующие команды. Встроенный codemagic.yaml собирает только симулятор.
+### 7.1. Регистрация в Apple
+
+1. Открой [Identifiers](https://developer.apple.com/account/resources/identifiers/list) в команде, которая будет выпускать FoodMatch. Проверь, есть ли уже запись `net.foodmatch.app`. Для новой записи нажми «+» → App IDs → Continue → App → Continue. Укажи Description `FoodMatch`, выбери Explicit и введи `net.foodmatch.app`. Нажми Continue и проверь данные перед Register. Если ID занят другой командой, остановись и согласуй новый ID для Xcode, Codemagic и проверок сборки.
+2. В [App Store Connect](https://appstoreconnect.apple.com/apps) открой Apps → «+» → New App. Выбери iOS, основной язык, доступное имя приложения и зарегистрированный Bundle ID. Укажи уникальный внутренний SKU, например `foodmatch-ios-001`. [После первой загрузки сборки изменить Bundle ID этой записи нельзя](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/). Проверь договоры и статус продавца для ЕС.
+
+В проекте версия `1.0.0+1` означает версию приложения 1.0.0 и начальный номер сборки 1. Для следующей загрузки увеличивай номер сборки. Минимальная версия системы на телефоне — iOS 15.0. Для сборки используй [поддерживаемые Apple версии Xcode и SDK](https://developer.apple.com/support/upcoming-requirements/). Для публикации на Android отдельно замени идентификатор com.example и отладочную подпись.
+
+### 7.2. Сборка
+
+[GitHub Actions](../.github/workflows/ios-release.yml) собирает релиз для устройства без подписи с тестовыми параметрами Supabase. Проверка читает настройки из собранного приложения. Для установки через TestFlight выбери один из двух способов ниже. Оба оставляют загрузку в Apple отдельным шагом.
+
+В обоих случаях используй публичные настройки из раздела 5. В `SUPABASE_ANON_KEY` передай publishable key (`sb_publishable_…`) или прежний ключ anon из того же проекта. Не передавай service_role, секретный ключ или строку подключения к базе. Проверка формата ключа локальная, поэтому дополнительно проверь вход на iPhone.
+
+**Вариант A · Mac с Xcode**
+
+Из корня репозитория выполни команды с Flutter 3.41.7. Файл из раздела 5 сохрани в домашней папке за пределами проекта.
 
 ```sh
-flutter pub get
+cd food_match
+flutter pub get --enforce-lockfile
 flutter analyze
 flutter test
-flutter build ipa --release --build-name=1.0.0 --build-number=1 --dart-define-from-file=/path/to/foodmatch.local.json
+python3 tool/build_ios_ipa.py --config "$HOME/foodmatch.local.json" --build-number 1 --check-only
+open ios/Runner.xcworkspace
 ```
 
-4. Проверь архив в Xcode Organizer, затем Distribute App → App Store Connect → Upload либо загрузи IPA через Transporter. Каждая повторная загрузка требует нового build number. Проверь предупреждения о подписи, privacy manifests, причинах использования API и экспортном контроле.
-5. В TestFlight выбери обработанную сборку, добавь внутренних тестировщиков и повтори двухпользовательские сценарии. Для внешней группы подготовь сведения для Beta App Review. До публичной подачи проверь приложение на физических устройствах.
-6. Заполни описание, скриншоты, возрастную категорию, App Privacy по фактическим данным приложения и SDK, Support URL, Privacy Policy URL и сведения для проверки. Предоставь проверяющим рабочий тестовый доступ к обоим участникам и шаги для генерации свежего кода. Не отправляй пароли через Git. Убедись, что сервер доступен и в приложении нет временных страниц.
-7. При проблеме останови распространение, верни проверенную сборку API и повтори smoke-тест. Откат приложения не отменяет миграции. Перед восстановлением базы оцени новые записи пользователей, сначала восстанови копию в отдельный проект и проверь целостность.
+В Xcode выбери проект Runner → TARGETS → Runner → Signing & Capabilities → All. Включи Automatically manage signing, выбери свою Team и проверь `net.foodmatch.app`. Сохрани изменения. В том же терминале запусти сборку с ещё не использованным номером.
+
+```sh
+python3 tool/build_ios_ipa.py --config "$HOME/foodmatch.local.json" --build-number 1
+```
+
+После успешной проверки подписи файл появится в `food_match/build/ios/ipa/`. Проверяй имя файла по строке `Validated`, чтобы не загрузить старую сборку.
+
+**Вариант B · Codemagic**
+
+1. В настройках команды Codemagic [добавь сертификат Apple Distribution с закрытым ключом и соответствующий профиль App Store](https://docs.codemagic.io/yaml-code-signing/signing-ios/) для `net.foodmatch.app`. Не добавляй файлы подписи в Git.
+2. Создай группу переменных `foodmatch_ios` с доступом для проекта. Укажи `SUPABASE_URL` и `SUPABASE_ANON_KEY`. Оставь `PUBLIC_PAGES_ENABLED=false`, пока страницы сайта не опубликованы. По умолчанию используется `https://api.food-match.net`.
+3. Выбери проверенную ветку с [codemagic.yaml](../codemagic.yaml) и вручную запусти **FoodMatch signed IPA**. Номером сборки служит `PROJECT_BUILD_NUMBER`. Если уже загружал сборки с Mac, проверь, что номер больше последнего в App Store Connect. Скачай IPA и сохрани dSYM вместе с номером сборки.
+
+### 7.3. Загрузка и проверка на iPhone
+
+1. Загрузи подписанный IPA через Transporter на Mac или открой архив в Xcode Organizer → Distribute App → App Store Connect → Upload. Используй один способ. Проверь сообщения о подписи, privacy manifests, причинах использования API и экспортном контроле.
+2. В App Store Connect → FoodMatch → TestFlight дождись обработки сборки, добавь внутренних тестировщиков и повтори двухпользовательские сценарии. Для внешней группы подготовь сведения для Beta App Review.
+3. Проверь на физическом iPhone запуск, вход, выбор фото для профиля и блюда, отмену выбора и ограниченный доступ к фото. Проверь английский и немецкий языки. Если установлена тестовая версия с прежним ID, она может перехватывать те же ссылки. Для проверки оставь на тестовом устройстве только новую версию, предварительно сохранив нужные данные.
+4. Открой свежее приглашение через страницу `https://food-match.net/join/` и ссылку восстановления пароля из письма при закрытом и открытом приложении. Схема `foodmatch://` и адрес возврата `foodmatch://reset-password` остаются прежними. Из-за смены Bundle ID менять адрес возврата в Supabase не нужно.
+5. Заполни описание, скриншоты, возрастную категорию, App Privacy по фактическим данным приложения и SDK, Support URL, Privacy Policy URL и сведения для проверки. Предоставь проверяющим рабочий тестовый доступ к обоим участникам и шаги для генерации свежего кода. Не отправляй пароли через Git. Убедись, что сервер доступен и в приложении нет временных страниц.
+6. При проблеме останови распространение, верни проверенную сборку API и повтори smoke-тест. Откат приложения не отменяет миграции. Перед восстановлением базы оцени новые записи пользователей, сначала восстанови копию в отдельный проект и проверь целостность.
 
 ## Справка
 

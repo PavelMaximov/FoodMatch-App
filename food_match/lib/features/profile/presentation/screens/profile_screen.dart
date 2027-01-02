@@ -47,6 +47,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       final XFile? image = await ImagePicker().pickImage(
         source: ImageSource.gallery,
+        requestFullMetadata: false,
       );
       if (image == null ||
           !mounted ||
