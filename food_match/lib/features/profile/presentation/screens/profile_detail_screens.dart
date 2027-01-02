@@ -687,7 +687,7 @@ class AboutFoodMatchScreen extends StatelessWidget {
           const _DetailRow(
             icon: Icons.info_outline,
             title: 'Version',
-            value: '0.1.0',
+            value: '1.0.0',
           ),
           if (PublicPage.enabled) ...[
             _DetailRow(

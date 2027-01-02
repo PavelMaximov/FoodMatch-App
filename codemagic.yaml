@@ -2,17 +2,47 @@ workflows:
   ios-simulator-workflow:
     name: iOS Simulator Build
     max_build_duration: 30
-    instance_type: mac_mini_m1
+    instance_type: mac_mini_m2
     working_directory: food_match
+    environment:
+      flutter: 3.41.7
+      xcode: latest
     scripts:
       - name: Get dependencies
-        script: flutter packages pub get
+        script: flutter pub get --enforce-lockfile
       - name: Build iOS App for Simulator
-        script: |
-          flutter build ios --simulator --no-codesign
+        script: flutter build ios --simulator --no-codesign
       - name: Archive .app into ZIP for Appetize
         script: |
           cd build/ios/iphonesimulator
           zip -r ios-simulator-app.zip Runner.app
     artifacts:
-      - food_match/build/ios/iphonesimulator/*.zip 
+      - food_match/build/ios/iphonesimulator/*.zip
+
+  ios-testflight:
+    name: FoodMatch signed IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    working_directory: food_match
+    environment:
+      flutter: 3.41.7
+      xcode: latest
+      groups:
+        - foodmatch_ios
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: net.foodmatch.app
+    scripts:
+      - name: Validate public client settings
+        script: python3 tool/build_ios_ipa.py --check-only --build-number "$PROJECT_BUILD_NUMBER"
+      - name: Install locked Flutter dependencies
+        script: flutter pub get --enforce-lockfile
+      - name: Apply distribution profile
+        script: xcode-project use-profiles
+      - name: Build and verify signed IPA
+        script: |
+          python3 tool/build_ios_ipa.py --build-number "$PROJECT_BUILD_NUMBER" \
+            --export-options-plist="$HOME/export_options.plist"
+    artifacts:
+      - food_match/build/ios/ipa/*.ipa
+      - food_match/build/ios/archive/*.xcarchive/dSYMs

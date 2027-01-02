@@ -28,8 +28,8 @@
 	<true/>
 	<key>CFBundleLocalizations</key>
 	<array>
-    	<string>en</string>
-    	<string>de</string>
+		<string>en</string>
+		<string>de</string>
 	</array>
 	<key>FlutterDeepLinkingEnabled</key>
 	<false/>
@@ -66,16 +66,15 @@
 	<string>Main</string>
 	<key>CFBundleURLTypes</key>
 	<array>
-    	<dict>
-        	<key>CFBundleURLName</key>
-        	<string>foodmatch</string>
-
-        	<key>CFBundleURLSchemes</key>
-        	<array>
-            <string>foodmatch</string>
-        </array>
-    </dict>
-</array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>foodmatch</string>
+			</array>
+		</dict>
+	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

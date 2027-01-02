@@ -122,7 +122,10 @@ class _AddDishScreenState extends State<AddDishScreen> {
 
   Future<void> _pickImage() async {
     final ImagePicker picker = ImagePicker();
-    final XFile? image = await picker.pickImage(source: ImageSource.gallery);
+    final XFile? image = await picker.pickImage(
+      source: ImageSource.gallery,
+      requestFullMetadata: false,
+    );
     if (image == null || !mounted) return;
 
     setState(() {
