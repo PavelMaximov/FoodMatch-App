@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/theme/app_colors.dart';
+import 'media/image_recovery.dart';
 
 class NetworkStatusBar extends StatefulWidget {
   const NetworkStatusBar({super.key})
@@ -50,6 +51,7 @@ class _NetworkStatusBarState extends State<NetworkStatusBar> {
           result.isNotEmpty && result.first.rawAddress.isNotEmpty;
       if (mounted && online != _isOnline) {
         setState(() => _isOnline = online);
+        if (online) imageConnectionRestored.value++;
       }
     } catch (_) {
       if (mounted && _isOnline) {

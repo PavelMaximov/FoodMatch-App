@@ -1,7 +1,8 @@
-import 'package:food_match/l10n/app_localizations.dart';
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:food_match/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lottie/lottie.dart';
 
@@ -96,22 +97,12 @@ class FoodMatchSplashScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    final Color background = isDark
-        ? const Color(0xFF2A2421)
-        : const Color(0xFFFFF9F7);
-    final Color tagline = isDark
-        ? const Color(0xFFB9A59D)
-        : const Color(0xFF8C8C8C);
-    final Color track = isDark
-        ? const Color(0xFF3B322E)
-        : const Color(0xFFF3E8E3);
-    final Color trackBorder = isDark
-        ? const Color(0xFF5B4A43)
-        : const Color(0xFFE8D9D2);
-    final String logoAsset = isDark
-        ? 'assets/animations/splash_logo_dark.json'
-        : 'assets/animations/splash_logo_light.json';
+    // Match the native launch screen in both system themes.
+    const background = Color(0xFF2D2926);
+    const tagline = Color(0xFFB9A59D);
+    const track = Color(0xFF3B322E);
+    const trackBorder = Color(0xFF5B4A43);
+    const logoAsset = 'assets/animations/splash_logo_dark.json';
 
     return ColoredBox(
       color: background,
@@ -119,9 +110,9 @@ class FoodMatchSplashScreen extends StatelessWidget {
         child: LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
             final bool isLarge = constraints.maxWidth >= 700;
-            final double logoWidth = (constraints.maxWidth * 0.76).clamp(
-              260.0,
-              620.0,
+            final double logoWidth = math.min(
+              constraints.maxWidth * 0.86,
+              math.min(constraints.maxHeight * 1.6, 680.0),
             );
             final double progressWidth = (constraints.maxWidth * 0.57).clamp(
               220.0,
@@ -146,10 +137,8 @@ class FoodMatchSplashScreen extends StatelessWidget {
                               logoAsset,
                               fit: BoxFit.contain,
                               repeat: false,
-                              errorBuilder: (_, __, ___) => _FallbackLogo(
-                                isDark: isDark,
-                                isLarge: isLarge,
-                              ),
+                              errorBuilder: (_, __, ___) =>
+                                  _FallbackLogo(isLarge: isLarge),
                             ),
                           ),
                         ),
@@ -179,7 +168,9 @@ class FoodMatchSplashScreen extends StatelessWidget {
                 Positioned(
                   left: 0,
                   right: 0,
-                  bottom: isLarge ? 110 : 88,
+                  bottom: constraints.maxHeight < 500
+                      ? 24
+                      : (isLarge ? 110 : 88),
                   child: Center(
                     child: Semantics(
                       label: context.tr('Starting FoodMatch'),
@@ -252,9 +243,8 @@ class _SplashProgressBar extends StatelessWidget {
 }
 
 class _FallbackLogo extends StatelessWidget {
-  const _FallbackLogo({required this.isDark, required this.isLarge});
+  const _FallbackLogo({required this.isLarge});
 
-  final bool isDark;
   final bool isLarge;
 
   @override
@@ -263,7 +253,7 @@ class _FallbackLogo extends StatelessWidget {
       child: Text(
         'FoodMatch',
         style: GoogleFonts.fredoka(
-          color: isDark ? const Color(0xFFFFF4EE) : const Color(0xFF342823),
+          color: const Color(0xFFFFF4EE),
           fontSize: isLarge ? 72 : 52,
           fontWeight: FontWeight.w700,
         ),

@@ -1,7 +1,6 @@
 import 'package:food_match/l10n/app_localizations.dart';
 import 'dart:io';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -14,13 +13,13 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/notification_theme.dart';
 import '../../../../core/theme/theme_extensions.dart';
 import '../../../../core/utils/food_match_notifications.dart';
-import '../../../../core/utils/image_utils.dart';
 import '../../../../data/models/user.dart';
 import '../../../../data/repositories/upload_repository.dart';
 import '../../../../data/services/api_service.dart';
 import '../../../auth/logic/auth_provider.dart';
 import '../../../couple/logic/couple_provider.dart';
 import '../../../premium/logic/premium_provider.dart';
+import '../../../premium/presentation/store_access.dart';
 import '../../../premium/domain/effective_entitlements.dart';
 import '../../../../shared/widgets/media/safe_avatar_image.dart';
 import '../widgets/profile_premium_banner.dart';
@@ -37,25 +36,29 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   bool _isUploadingAvatar = false;
   File? _localAvatarPreview;
+  int? _previewVersion;
+  String? _previewUrl;
 
   Future<void> _pickAndUploadAvatar() async {
     if (_isUploadingAvatar) return;
     final auth = context.read<AuthProvider>();
     final requestVersion = auth.authBoundaryVersion;
-    final XFile? image = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-    );
-    if (image == null ||
-        !mounted ||
-        !auth.isCurrentAuthBoundary(requestVersion)) {
-      return;
-    }
-    final File previewFile = File(image.path);
-    setState(() {
-      _localAvatarPreview = previewFile;
-      _isUploadingAvatar = true;
-    });
+    setState(() => _isUploadingAvatar = true);
     try {
+      final XFile? image = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+      );
+      if (image == null ||
+          !mounted ||
+          !auth.isCurrentAuthBoundary(requestVersion)) {
+        return;
+      }
+      final File previewFile = File(image.path);
+      setState(() {
+        _localAvatarPreview = previewFile;
+        _previewVersion = requestVersion;
+        _previewUrl = null;
+      });
       final AvatarUploadResult result = await context
           .read<UploadRepository>()
           .uploadAvatar(previewFile);
@@ -65,26 +68,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         avatarUrl: result.avatarUrl,
         avatarPublicId: result.avatarPublicId,
       );
-      bool avatarPrecached = false;
-      final String optimizedUrl = ImageUtils.getImageUrl(
-        result.avatarUrl,
-        usage: ImageUsage.avatarLarge,
-      );
-      if (mounted &&
-          auth.isCurrentAuthBoundary(requestVersion) &&
-          optimizedUrl.isNotEmpty) {
-        try {
-          await precacheImage(
-            CachedNetworkImageProvider(optimizedUrl),
-            context,
-          );
-          avatarPrecached = true;
-        } catch (_) {
-          // The persisted URL is still valid; keep the local preview meanwhile.
-        }
-      }
       if (mounted && auth.isCurrentAuthBoundary(requestVersion)) {
-        if (avatarPrecached) setState(() => _localAvatarPreview = null);
+        _previewUrl = result.avatarUrl;
         FoodMatchNotifications.show(
           context,
           type: FoodMatchNotificationType.success,
@@ -140,7 +125,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       FoodMatchNotifications.show(
         context,
         type: FoodMatchNotificationType.error,
-        title: ErrorMessages.fromApiException(error, fallback: 'Could not remove your photo. Please try again.'),
+        title: ErrorMessages.fromApiException(
+          error,
+          fallback: 'Could not remove your photo. Please try again.',
+        ),
       );
     } catch (_) {
       if (!mounted || !auth.isCurrentAuthBoundary(requestVersion)) return;
@@ -218,6 +206,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       (p) => p.currentUser,
     );
     final CoupleProvider couple = context.watch<CoupleProvider>();
+    final premium = context.watch<PremiumProvider>();
+    final shopping =
+        premium.canUse(PremiumFeature.shoppingList) ||
+        premium.canUse(PremiumFeature.sharedShoppingList);
+    final history = premium.canUse(PremiumFeature.sessionHistory);
     final String name = user?.displayName.trim().isNotEmpty == true
         ? user!.displayName.trim()
         : 'Name';
@@ -243,18 +236,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
               name: name,
               email: email,
               avatarUrl: user?.avatarUrl,
-              localAvatarPreview: _localAvatarPreview,
+              localAvatarPreview:
+                  _previewVersion ==
+                          context.read<AuthProvider>().authBoundaryVersion &&
+                      (_isUploadingAvatar || _previewUrl == user?.avatarUrl)
+                  ? _localAvatarPreview
+                  : null,
               isUploadingAvatar: _isUploadingAvatar,
               onAvatarTap: () => _showAvatarActions(
                 hasAvatar: user?.avatarUrl?.trim().isNotEmpty == true,
               ),
               onEdit: () => context.push('/profile/edit'),
             ),
-            const SizedBox(height: 16),
-            ProfilePremiumBanner(
-              isPremium: context.watch<PremiumProvider>().isPremium,
-              onTap: () => context.push('/profile/premium'),
-            ),
+            if (context.storeOffersEnabled) ...[
+              const SizedBox(height: 16),
+              ProfilePremiumBanner(
+                isPremium: premium.isPremium,
+                onTap: () => context.push('/profile/premium'),
+              ),
+            ],
             const SizedBox(height: 24),
             const _SectionLabel('Your FoodMatch'),
             _NavigationGroup(
@@ -264,26 +264,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   label: 'Favorites',
                   onTap: () => context.push('/favorites'),
                 ),
-                _DashboardRow(
-                  icon: Icons.shopping_basket_outlined,
-                  label: 'Shopping List',
-                  locked:
-                      !(context.watch<PremiumProvider>().canUse(
-                            PremiumFeature.shoppingList,
-                          ) ||
-                          context.watch<PremiumProvider>().canUse(
-                            PremiumFeature.sharedShoppingList,
-                          )),
-                  onTap: () => context.push('/shopping-list'),
-                ),
-                _DashboardRow(
-                  icon: Icons.history_rounded,
-                  label: 'Session History',
-                  locked: !context.watch<PremiumProvider>().canUse(
-                    PremiumFeature.sessionHistory,
+                if (shopping || context.storeOffersEnabled)
+                  _DashboardRow(
+                    icon: Icons.shopping_basket_outlined,
+                    label: 'Shopping List',
+                    locked: !shopping,
+                    onTap: () => context.push('/shopping-list'),
                   ),
-                  onTap: () => context.push('/profile/match-history'),
-                ),
+                if (history || context.storeOffersEnabled)
+                  _DashboardRow(
+                    icon: Icons.history_rounded,
+                    label: 'Session History',
+                    locked: !history,
+                    onTap: () => context.push('/profile/match-history'),
+                  ),
               ],
             ),
             const SizedBox(height: 24),

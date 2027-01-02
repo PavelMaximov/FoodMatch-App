@@ -29,6 +29,7 @@ import '../../../auth/logic/auth_provider.dart';
 import '../../../shopping_list/logic/shopping_list_provider.dart';
 import '../../../premium/domain/premium_entry_point.dart';
 import '../../../premium/logic/premium_provider.dart';
+import '../../../premium/presentation/store_access.dart';
 import '../../domain/ingredient_display_parser.dart';
 import '../../domain/ingredient_formatter.dart';
 import '../../logic/recipe_provider.dart';
@@ -251,6 +252,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     final premium = context.read<PremiumProvider>();
     final shoppingList = context.read<ShoppingListProvider>();
     if (!premium.canAddRecipeIngredients(shared: shoppingList.isShared)) {
+      if (!context.storeOffersEnabled) return;
       setState(() => _hasScheduledShoppingListNavigation = true);
       try {
         final upgrade = await showDialog<bool>(

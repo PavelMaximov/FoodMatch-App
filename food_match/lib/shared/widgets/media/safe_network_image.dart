@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/utils/image_utils.dart';
+import 'image_recovery.dart';
 
 class SafeNetworkImage extends StatelessWidget {
   const SafeNetworkImage({
@@ -17,6 +18,7 @@ class SafeNetworkImage extends StatelessWidget {
     this.backgroundColor,
     this.borderRadius,
     this.errorFallback,
+    this.loadingFallback,
     super.key,
   });
 
@@ -31,44 +33,56 @@ class SafeNetworkImage extends StatelessWidget {
   final Color? backgroundColor;
   final BorderRadius? borderRadius;
   final Widget? errorFallback;
+  final Widget? loadingFallback;
 
   @override
   Widget build(BuildContext context) {
     final String optimizedUrl = ImageUtils.getImageUrl(imageUrl, usage: usage);
     final Uri? uri = Uri.tryParse(optimizedUrl);
     final bool canLoadNetworkImage =
-        uri != null && uri.hasScheme && uri.host.isNotEmpty;
+        uri != null &&
+        (uri.scheme == 'https' || uri.scheme == 'http') &&
+        uri.host.isNotEmpty;
 
     final Widget image = optimizedUrl.isEmpty || !canLoadNetworkImage
         ? errorFallback ??
-            _FallbackImage(
+              _FallbackImage(
+                width: width,
+                height: height,
+                icon: placeholderIcon,
+                backgroundColor: backgroundColor,
+              )
+        : RecoveringImage(
+            key: ValueKey(optimizedUrl),
+            builder: (key, failed) => CachedNetworkImage(
+              key: key,
+              cacheManager: FoodImageCache.instance,
+              imageUrl: optimizedUrl,
+              memCacheWidth: cacheWidth,
+              fit: fit,
               width: width,
               height: height,
-              icon: placeholderIcon,
-              backgroundColor: backgroundColor,
-            )
-        : CachedNetworkImage(
-            imageUrl: optimizedUrl,
-            memCacheWidth: cacheWidth,
-            fit: fit,
-            width: width,
-            height: height,
-            fadeInDuration: const Duration(milliseconds: 120),
-            placeholder: (_, __) => _FallbackImage(
-              width: width,
-              height: height,
-              icon: placeholderIcon,
-              backgroundColor: backgroundColor,
-              showLoader: true,
+              fadeInDuration: const Duration(milliseconds: 120),
+              placeholder: (_, __) =>
+                  loadingFallback ??
+                  _FallbackImage(
+                    width: width,
+                    height: height,
+                    icon: placeholderIcon,
+                    backgroundColor: backgroundColor,
+                    showLoader: true,
+                  ),
+              errorWidget: (_, __, error) {
+                failed(error);
+                return errorFallback ??
+                    _FallbackImage(
+                      width: width,
+                      height: height,
+                      icon: errorIcon,
+                      backgroundColor: backgroundColor,
+                    );
+              },
             ),
-            errorWidget: (_, __, ___) =>
-                errorFallback ??
-                _FallbackImage(
-                  width: width,
-                  height: height,
-                  icon: errorIcon,
-                  backgroundColor: backgroundColor,
-                ),
           );
 
     final BorderRadius? radius = borderRadius;

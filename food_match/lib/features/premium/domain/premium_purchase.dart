@@ -65,6 +65,6 @@ class PremiumPurchaseResult {
   static const notConfigured = PremiumPurchaseResult(
     state: PurchaseFlowState.error,
     availability: StoreAvailability.notConfigured,
-    message: 'Subscriptions coming soon',
+    message: 'Subscriptions are unavailable. Please try again later.',
   );
 }

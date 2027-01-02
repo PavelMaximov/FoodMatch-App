@@ -1,6 +1,5 @@
 import 'package:food_match/core/links/public_pages.dart';
 import 'package:food_match/l10n/app_localizations.dart';
-import '../../domain/premium_purchase.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/theme_extensions.dart';
@@ -228,9 +227,9 @@ class PremiumPlansSection extends StatelessWidget {
     super.key,
     required this.selection,
     required this.onSelected,
-    this.products = const [],
+    required this.plans,
   });
-  final List<PremiumStoreProduct> products;
+  final List<PremiumPlanPresentation> plans;
   final PremiumPlanSelection selection;
   final ValueChanged<PremiumPlanSelection> onSelected;
   @override
@@ -240,18 +239,11 @@ class PremiumPlansSection extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final plan in const [
-            PremiumPlanPresentation.monthly,
-            PremiumPlanPresentation.yearly,
-          ]) ...[
-            if (plan.selection == PremiumPlanSelection.yearly)
-              const SizedBox(width: 10),
+          for (final plan in plans) ...[
+            if (plan != plans.first) const SizedBox(width: 10),
             Expanded(
               child: PremiumPlanCard(
-                plan: PremiumPlanPresentation.forSelection(
-                  plan.selection,
-                  products,
-                ),
+                plan: plan,
                 selected: selection == plan.selection,
                 onSelected: () => onSelected(plan.selection),
               ),
@@ -284,7 +276,7 @@ class PremiumPlanCard extends StatelessWidget {
           selected: selected,
           button: true,
           label: context.tr(
-            plan.badge == null ? 'plan.label' : 'plan.recommended',
+            plan.savings == null ? 'plan.label' : 'plan.recommended',
             {'plan': context.tr(plan.title)},
           ),
           child: Material(
@@ -339,9 +331,7 @@ class PremiumPlanCard extends StatelessWidget {
                     ),
                     Text.rich(
                       TextSpan(
-                        text: plan.storeProduct == null
-                            ? context.tr(plan.price)
-                            : plan.price,
+                        text: plan.price,
                         style: premiumText(
                           context,
                           24,
@@ -378,7 +368,7 @@ class PremiumPlanCard extends StatelessWidget {
             ),
           ),
         ),
-        if (plan.badge != null)
+        if (plan.savings != null)
           Positioned(
             top: -10,
             left: 0,
@@ -394,7 +384,7 @@ class PremiumPlanCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  context.tr(plan.badge!),
+                  context.tr('plan.savings', {'percent': plan.savings!}),
                   style: premiumText(
                     context,
                     11,
@@ -412,7 +402,7 @@ class PremiumPlanCard extends StatelessWidget {
 
 class PremiumFooter extends StatelessWidget {
   const PremiumFooter({super.key, required this.onRestore});
-  final VoidCallback onRestore;
+  final VoidCallback? onRestore;
   @override
   Widget build(BuildContext context) {
     final colors = context.fmColors;

@@ -1,3 +1,4 @@
+import '../../helpers/store_fixture.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:food_match/core/theme/app_theme.dart';
@@ -14,9 +15,13 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.light,
-          home: PremiumScreen(entryPoint: entry),
+          home: PremiumScreen(
+            entryPoint: entry,
+            purchaseCoordinator: const StoreFixture(),
+          ),
         ),
       );
+      await tester.pumpAndSettle();
       expect(find.text('Unlock Premium'), findsOneWidget);
       expect(
         tester.widget<PremiumScreen>(find.byType(PremiumScreen)).entryPoint,

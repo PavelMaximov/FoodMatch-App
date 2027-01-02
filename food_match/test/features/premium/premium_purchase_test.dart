@@ -1,3 +1,5 @@
+import 'package:food_match/l10n/app_localizations.dart';
+import '../../helpers/store_fixture.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -166,26 +168,30 @@ void main() {
       billingPeriod: 'P1Y',
       availability: StoreAvailability.available,
     );
-    final plan = PremiumPlanPresentation.forSelection(
-      PremiumPlanSelection.yearly,
-      [product],
-    );
+    final plan = PremiumPlanPresentation.available([product]).single;
+    const copy = AppLocalizations(Locale('en'));
     expect(plan.price, '\$49.99');
-    expect(plan.cta, 'Continue with Yearly');
-    expect(plan.detail, 'Cancel any time');
-    expect(plan.badge, isNull);
-    expect(
-      PremiumPlanPresentation.forSelection(
-        PremiumPlanSelection.yearly,
-        [],
-      ).price,
-      '€29.99',
-    );
+    expect(plan.localizedCta(copy), 'Continue with Yearly');
+    expect(plan.localizedDetail(copy), 'Cancel any time');
+    expect(plan.savings, isNull);
+    expect(PremiumPlanPresentation.available([]), isEmpty);
   });
-  testWidgets('screen forwards both plans and restore, preserves fallbacks', (
+
+  testWidgets('no store means no prices, trial, purchase or restore', (
     tester,
   ) async {
-    final coordinator = _Coordinator();
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.light, home: const PremiumScreen()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Start 7-day free trial'), findsNothing);
+    expect(find.textContaining('€', findRichText: true), findsNothing);
+    expect(find.byKey(const ValueKey('premium-cta')), findsNothing);
+    expect(find.byKey(const ValueKey('premium-restore')), findsNothing);
+  });
+  testWidgets('screen forwards both store plans and restore', (tester) async {
+    final coordinator = _Coordinator()
+      ..products = await const StoreFixture().loadProducts();
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
@@ -193,7 +199,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Start 7-day free trial'), findsOneWidget);
+    expect(find.text('Continue with Yearly'), findsOneWidget);
     expect(find.textContaining('€3.99', findRichText: true), findsOneWidget);
     expect(find.textContaining('€29.99', findRichText: true), findsOneWidget);
     for (final name in ['monthly', 'yearly']) {
@@ -201,7 +207,10 @@ void main() {
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('premium-cta')));
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('Subscriptions coming soon'), findsOneWidget);
+      expect(
+        find.text('Subscriptions are unavailable. Please try again later.'),
+        findsOneWidget,
+      );
       ScaffoldMessenger.of(
         tester.element(find.byType(PremiumScreen)),
       ).clearSnackBars();
@@ -218,15 +227,25 @@ void main() {
     expect(coordinator.restores, 1);
     expect(tester.takeException(), isNull);
   });
-  testWidgets('load failure leaves fallback screen usable', (tester) async {
+  testWidgets('failed catalog can recover with a single product', (
+    tester,
+  ) async {
+    final store = _Coordinator()..fail = true;
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
-        home: PremiumScreen(purchaseCoordinator: _Coordinator()..fail = true),
+        home: PremiumScreen(purchaseCoordinator: store),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Start 7-day free trial'), findsOneWidget);
+    expect(find.byKey(const ValueKey('premium-cta')), findsNothing);
+    store
+      ..fail = false
+      ..products = [(await const StoreFixture().loadProducts()).first];
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Continue with Monthly'), findsOneWidget);
+    expect(find.text('Yearly'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('premium-cta')));
     await tester.pump(const Duration(milliseconds: 400));
     expect(tester.takeException(), isNull);
@@ -241,6 +260,7 @@ void main() {
     await tester.pump();
     final calls = repository.calls;
     final coordinator = _Coordinator()
+      ..products = await const StoreFixture().loadProducts()
       ..result = const PremiumPurchaseResult(
         state: PurchaseFlowState.purchased,
         backendVerified: true,

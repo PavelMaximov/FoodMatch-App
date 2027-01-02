@@ -8,18 +8,20 @@ notifications, or ads. Configuring product IDs alone enables none of these.
 ## Flutter boundary
 
 `PremiumPurchaseCoordinator` isolates products, purchase, and restore from the
-compact screen. The default `UnavailablePremiumPurchaseCoordinator` returns an
-explicit `notConfigured` result and the existing FoodMatch informational notice.
-Product loading safely falls back to €3.99/month, €29.99/year, and annual 7-day
-trial marketing copy. These are marketing fallbacks, never billing data.
+compact screen. Provide a `PremiumPurchaseCoordinator` above the navigator to
+connect the store. Without one, the default `UnavailablePremiumPurchaseCoordinator`
+returns `notConfigured`. The app hides sales entry points and checks access to
+existing features against backend entitlements. A direct visit to the sales
+screen shows an unavailable state. A connected store with no usable products
+offers a retry. The app never substitutes hard-coded prices or trial offers.
 
 Set `--dart-define=PREMIUM_MONTHLY_PRODUCT_ID=...` and
 `--dart-define=PREMIUM_YEARLY_PRODUCT_ID=...` separately in each platform's build
 configuration. Missing values are safe; both IDs being present still leaves the
 adapter unavailable. Do not put IDs in widgets. The domain holds provider,
 product ID, localized/raw prices, currency, billing period, availability and
-introductory-offer/eligibility metadata. Store metadata replaces fallback copy
-when available; unknown eligibility must never be shown as an eligible trial.
+introductory-offer/eligibility metadata. Only display an introductory offer when
+the store confirms eligibility.
 
 A future adapter must observe pending/completed transaction updates, submit
 opaque evidence to the authenticated backend and finish/acknowledge transactions
@@ -149,7 +151,7 @@ currently implemented environment switches. Do not add secret values to source.
 contracts/authentication, ownership/replay, renewal identity handling, sanitized
 errors and rollback using the production repository with a transactional SQL
 test double. Flutter purchase tests cover configuration, both plan selections,
-unavailable operations, backend-verified-only refresh, metadata and fallback UI.
+unavailable operations, backend-verified-only refresh, metadata and unavailable UI.
 `supabase/tests/premium_store.sql` adds live pgTAP checks for schema, RLS/grants,
 identity uniqueness, raw-token rejection and no automatic entitlement grant.
 Run it with `npm run supabase:test:db` against a local migrated Supabase database.

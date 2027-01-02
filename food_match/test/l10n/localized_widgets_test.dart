@@ -1,3 +1,4 @@
+import '../helpers/store_fixture.dart';
 import 'package:food_match/shared/widgets/recipe_filter_bottom_sheet.dart';
 import 'package:food_match/shared/widgets/app_text_field.dart';
 import 'package:food_match/data/models/couple_invitation.dart';
@@ -188,7 +189,11 @@ void main() {
   );
 
   testWidgets('German Premium prices and actions render', (tester) async {
-    await tester.pumpWidget(localized(const PremiumScreen()));
+    await tester.pumpWidget(
+      localized(
+        const PremiumScreen(purchaseCoordinator: StoreFixture(german: true)),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Premium freischalten'), findsOneWidget);
     expect(find.textContaining('3,99 €', findRichText: true), findsOneWidget);

@@ -37,8 +37,6 @@
 	<string>FoodMatch uses your photo library to let you choose photos for your dishes and profile.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>FoodMatch uses your camera to take photos of your dishes and profile.</string>
-	<key>NSLocalNetworkUsageDescription</key>
-	<string>FoodMatch connects to a development server on your local network.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
