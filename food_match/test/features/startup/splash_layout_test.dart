@@ -6,45 +6,34 @@ import '../../helpers/premium_test_fonts.dart';
 
 void main() {
   setUpAll(loadPremiumTestFonts);
-  for (final (size, width) in [
-    (const Size(320, 568), 94.24),
-    (const Size(390, 844), 114.855),
-    (const Size(844, 390), 114.855),
-    (const Size(1024, 1366), 200.0),
+  for (final size in [
+    const Size(320, 568),
+    const Size(390, 844),
+    const Size(844, 390),
+    const Size(1024, 1366),
   ]) {
     testWidgets(
-      'launch cherries match the reference and stay centered at $size',
+      'launch wordmark stays centered and clear of progress at $size',
       (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
         await tester.pumpWidget(
-          const MaterialApp(
-            home: MediaQuery(
-              data: MediaQueryData(
-                padding: EdgeInsets.only(top: 52, bottom: 24),
-              ),
-              child: FoodMatchSplashScreen(progress: 0.5),
-            ),
-          ),
+          const MaterialApp(home: FoodMatchSplashScreen(progress: 0.5)),
         );
         await tester.pump();
-        final image = find.byType(Image);
-        expect(
-          tester.widget<Image>(image).image,
-          const AssetImage('assets/logos/launch_cherries.png'),
-        );
-        final logo = tester.getRect(image);
-        expect(logo.center.dx, closeTo(size.width / 2, 0.1));
-        expect(logo.center.dy, closeTo(size.height / 2, 0.1));
-        expect(logo.width, closeTo(width, 0.1));
-        expect(logo.width / logo.height, closeTo(700 / 639, 0.001));
+        final logo = tester.getRect(find.byType(AspectRatio).first);
         final tagline = tester.getRect(find.text('Swipe. Match. Dine'));
         final progress = tester.getRect(
           find.byType(AnimatedFractionallySizedBox),
         );
-        expect(logo.bottom, lessThan(tagline.top));
+        expect(logo.center.dx, closeTo(size.width / 2, 0.1));
+        expect(logo.width, lessThanOrEqualTo(size.width * 0.87));
+        if (size.width < 600) {
+          expect(logo.width, greaterThan(size.width * 0.8));
+        }
+        expect(logo.top, greaterThanOrEqualTo(0));
         expect(tagline.bottom, lessThan(progress.top));
         expect(tester.takeException(), isNull);
       },

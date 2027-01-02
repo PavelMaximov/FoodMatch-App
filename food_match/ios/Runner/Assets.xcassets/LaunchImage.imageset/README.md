@@ -9,5 +9,6 @@ copy. Keep the original SVG unchanged.
   Center the transparent artwork in 200 × 183 pt PNGs at 1x, 2x and 3x.
 - Use a 114 dp wide logo at xxxhdpi on Android. For API 31 and above, center
   the same export in a transparent 288 dp square for the system splash.
-- Flutter uses the 700 × 639 PNG export to preserve the SVG filters.
+- Keep the cherries on the native launch screen. Flutter then plays the
+  animated FoodMatch wordmark with its tagline and progress bar.
 - Match the icon background with sRGB #2D2926 in both themes.

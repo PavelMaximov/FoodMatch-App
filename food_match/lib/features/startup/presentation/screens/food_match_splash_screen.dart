@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:food_match/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:lottie/lottie.dart';
 
 class FoodMatchStartupGate extends StatefulWidget {
   const FoodMatchStartupGate({
@@ -101,79 +102,94 @@ class FoodMatchSplashScreen extends StatelessWidget {
     const tagline = Color(0xFFB9A59D);
     const track = Color(0xFF3B322E);
     const trackBorder = Color(0xFF5B4A43);
+    const logoAsset = 'assets/animations/splash_logo_dark.json';
+
     return ColoredBox(
       color: background,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final size = constraints.biggest;
-          final isLarge = size.shortestSide >= 700;
-          // Match the native launch mark, centered in the full window.
-          final logoWidth = math.min(size.shortestSide * 0.2945, 200.0);
-          final logoHeight = logoWidth * 639 / 700;
-          final bottomInset = MediaQuery.paddingOf(context).bottom;
-          final progressInset = math.max(
-            bottomInset + 8,
-            math.min(size.height * 0.12, isLarge ? 110.0 : 88.0),
-          );
-          final captionTop =
-              (size.height + logoHeight) / 2 + (isLarge ? 26 : 20);
-          final captionSpace = size.height - progressInset - 24 - captionTop;
-
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              Center(
-                child: Image.asset(
-                  'assets/logos/launch_cherries.png',
-                  width: logoWidth,
-                  height: logoHeight,
-                  fit: BoxFit.contain,
-                  semanticLabel: 'FoodMatch',
+      child: SafeArea(
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final bool isLarge = constraints.maxWidth >= 700;
+            final double logoWidth = math.min(
+              constraints.maxWidth * 0.86,
+              math.min(constraints.maxHeight * 1.6, 680.0),
+            );
+            final double progressWidth = (constraints.maxWidth * 0.57).clamp(
+              220.0,
+              520.0,
+            );
+            final double taglineSpacing = isLarge ? 26 : 20;
+            final double logoBottomInset = (logoWidth / 2.7) * 0.30;
+            return Stack(
+              fit: StackFit.expand,
+              children: <Widget>[
+                Center(
+                  child: Transform.translate(
+                    offset: const Offset(0, -24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        SizedBox(
+                          width: logoWidth,
+                          child: AspectRatio(
+                            aspectRatio: 2.7,
+                            child: Lottie.asset(
+                              logoAsset,
+                              fit: BoxFit.contain,
+                              repeat: false,
+                              errorBuilder: (_, __, ___) =>
+                                  _FallbackLogo(isLarge: isLarge),
+                            ),
+                          ),
+                        ),
+                        Transform.translate(
+                          offset: Offset(
+                            0,
+                            -(logoBottomInset - taglineSpacing),
+                          ),
+                          child: Text(
+                            context.tr('Swipe. Match. Dine'),
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.nunito(
+                              color: tagline,
+                              fontSize: isLarge ? 28 : 21,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.6,
+                              decoration: TextDecoration.none,
+                              decorationColor: Colors.transparent,
+                              decorationThickness: 0,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-              if (captionSpace >= 28)
                 Positioned(
-                  left: 16,
-                  right: 16,
-                  top: captionTop,
-                  height: captionSpace,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.topCenter,
-                    child: Text(
-                      context.tr('Swipe. Match. Dine'),
-                      style: GoogleFonts.nunito(
-                        color: tagline,
-                        fontSize: isLarge ? 28 : 21,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.6,
-                        decoration: TextDecoration.none,
+                  left: 0,
+                  right: 0,
+                  bottom: constraints.maxHeight < 500
+                      ? 24
+                      : (isLarge ? 110 : 88),
+                  child: Center(
+                    child: Semantics(
+                      label: context.tr('Starting FoodMatch'),
+                      value: context.tr('{count} percent', {
+                        'count': (progress * 100).round(),
+                      }),
+                      child: _SplashProgressBar(
+                        width: progressWidth,
+                        progress: progress,
+                        track: track,
+                        border: trackBorder,
                       ),
                     ),
                   ),
                 ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: progressInset,
-                child: Center(
-                  child: Semantics(
-                    label: context.tr('Starting FoodMatch'),
-                    value: context.tr('{count} percent', {
-                      'count': (progress * 100).round(),
-                    }),
-                    child: _SplashProgressBar(
-                      width: (size.width * 0.57).clamp(220.0, 520.0),
-                      progress: progress,
-                      track: track,
-                      border: trackBorder,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -220,6 +236,26 @@ class _SplashProgressBar extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FallbackLogo extends StatelessWidget {
+  const _FallbackLogo({required this.isLarge});
+
+  final bool isLarge;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Text(
+        'FoodMatch',
+        style: GoogleFonts.fredoka(
+          color: const Color(0xFFFFF4EE),
+          fontSize: isLarge ? 72 : 52,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );

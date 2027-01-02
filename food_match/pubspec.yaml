@@ -57,6 +57,8 @@ flutter:
     - assets/animations/random_pick.json
     - assets/animations/waiting.json
     - assets/animations/confetti_transparent.json
+    - assets/animations/splash_logo_light.json
+    - assets/animations/splash_logo_dark.json
     - assets/animations/onboarding_blob_light.json
     - assets/animations/onboarding_blob_dark.json
     - assets/onboarding/onboarding_hero_decide.png
